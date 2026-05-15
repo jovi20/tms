@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.AdminWorkbenchStatsMapper">
+
+    <resultMap type="AdminWorkbenchStats" id="AdminWorkbenchStatsResult">
+        <result property="pendingReimbAuditCount" column="pending_reimb_audit_count" />
+        <result property="pendingSettlementBatchCount" column="pending_settlement_batch_count" />
+        <result property="abnormalReimbCount" column="abnormal_reimb_count" />
+        <result property="finishedReimbCount" column="finished_reimb_count" />
+        <result property="finishedSettlementCount" column="finished_settlement_count" />
+        <result property="pendingClientReimbAuditCount" column="pending_client_reimb_audit_count" />
+        <result property="pendingClientSettlementAuditCount" column="pending_client_settlement_audit_count" />
+        <result property="pendingPaymentApplyCount" column="pending_payment_apply_count" />
+    </resultMap>
+
+    <select id="selectAdminWorkbenchStats" resultMap="AdminWorkbenchStatsResult">
+        select
+            (select count(1)
+             from t_cy_reimb_application a
+             where a.del_flag = '0'
+               and a.status = 'submitted'
+               and (a.data_source is null or a.data_source != '线下纸质')) as pending_reimb_audit_count,
+            (select count(1)
+             from (
+                 select a.company_id
+                 from t_cy_reimb_application a
+                 inner join t_client_company_config cfg
+                    on cfg.company_id = a.company_id
+                   and cfg.del_flag = '0'
+                   and cfg.status = '0'
+                 where a.del_flag = '0'
+                   and a.status = 'approvedC'
+                   and a.settlement_id is null
+                   and a.company_id is not null
+                   and a.company_id != ''
+                 group by a.company_id
+             ) batch_src) as pending_settlement_batch_count,
+            (select count(distinct a.id)
+             from t_cy_reimb_application a
+             where a.del_flag = '0'
+               and a.status not in ('draft', 'cancelled', 'finished')
+               and (
+                   a.validation_status = 'over'
+                   or a.reimburse_validation_status = 'over'
+                   or a.subsidy_validation_status = 'over'
+                   or a.has_unverified_receipt = '1'
+                   or exists (
+                       select 1
+                       from t_cy_reimb_category_detail d
+                       inner join t_cy_receipt_info r
+                          on (case when json_valid(d.receipt_ids) then json_contains(d.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+                       where d.application_id = a.id
+                         and r.status = '0'
+                         and r.verify_status in ('0', '2')
+                   )
+                   or exists (
+                       select 1
+                       from t_cy_reimb_trip_info t
+                       inner join t_cy_receipt_info r
+                          on ((case when json_valid(t.receipt_ids) then json_contains(t.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+                              or t.receipt_id = r.id)
+                       where t.application_id = a.id
+                         and t.status = '0'
+                         and r.status = '0'
+                         and r.verify_status in ('0', '2')
+                   )
+                   or exists (
+                       select 1
+                       from t_cy_reimb_lodging_info l
+                       inner join t_cy_receipt_info r
+                          on (case when json_valid(l.receipt_ids) then json_contains(l.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+                       where l.application_id = a.id
+                         and l.status = '0'
+                         and r.status = '0'
+                         and r.verify_status in ('0', '2')
+                   )
+               )) as abnormal_reimb_count,
+            (select count(1)
+             from t_cy_reimb_application a
+             where a.del_flag = '0'
+               and a.status = 'finished') as finished_reimb_count,
+            (select count(1)
+             from t_batch_settlement s
+             where s.del_flag = '0'
+               and s.status = 'finished') as finished_settlement_count,
+            (select count(1)
+             from t_cy_reimb_application a
+             where a.del_flag = '0'
+               and a.status = 'approvedB') as pending_client_reimb_audit_count,
+            (select count(1)
+             from t_batch_settlement s
+             where s.del_flag = '0'
+               and s.status = 'created') as pending_client_settlement_audit_count,
+            (select count(1)
+             from t_batch_settlement s
+             where s.del_flag = '0'
+               and s.status in ('approved', 'paymentReturned')) as pending_payment_apply_count
+    </select>
+</mapper>

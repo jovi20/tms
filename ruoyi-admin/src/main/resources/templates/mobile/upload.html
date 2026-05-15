@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>上传票据</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: 156px;  /* 识别按钮栏 + 底部导航栏 */
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .back-btn {
+            font-size: 24px;
+            cursor: pointer;
+            text-decoration: none;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* 上传区域 */
+        .upload-section {
+            background: white;
+            margin: 16px;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .upload-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-hint {
+            font-size: 13px;
+            color: #999;
+            margin-left: auto;
+        }
+
+        /* 图片网格 */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .image-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #f5f7fa;
+            border: 2px dashed #d0d7de;
+        }
+
+        .image-item.has-image {
+            border: none;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 添加按钮 */
+        .add-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .add-btn:hover {
+            background: #e8eaed;
+        }
+
+        .add-icon {
+            font-size: 36px;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .add-text {
+            font-size: 12px;
+            color: #667eea;
+        }
+
+        /* 删除按钮 */
+        .delete-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 24px;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+            transition: all 0.2s ease;
+        }
+
+        .delete-btn:hover {
+            background: rgba(245, 87, 108, 0.9);
+            transform: scale(1.1);
+        }
+
+        /* 隐藏的文件输入 */
+        #fileInput {
+            display: none;
+        }
+
+        /* 底部按钮 */
+        .bottom-bar {
+            position: fixed;
+            bottom: var(--mobile-bottom-nav-height);
+            background: white;
+            padding: 12px 16px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            z-index: 99;
+        }
+
+        .recognize-btn {
+            width: 100%;
+            margin: 0;
+            display: block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .recognize-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .recognize-btn:active {
+            transform: translateY(0);
+        }
+
+        .recognize-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 统计信息 */
+        .image-count {
+            text-align: center;
+            font-size: 13px;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        .image-count span {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #999;
+            transition: all 0.3s ease;
+            padding: 5px 0;
+        }
+
+        .nav-item:hover {
+            color: #667eea;
+        }
+
+        .nav-item.active {
+            color: #667eea;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .nav-text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* Toast 提示框 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10000;
+            max-width: 80%;
+            text-align: center;
+            animation: toastFadeIn 0.3s ease;
+        }
+
+        @keyframes toastFadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        /* 确认对话框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 320px;
+            width: 85%;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .modal-message {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            white-space: pre-line;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-btn-cancel {
+            background: #f5f7fa;
+            color: #666;
+        }
+
+        .modal-btn-cancel:hover {
+            background: #e8eaed;
+        }
+
+        .modal-btn-confirm {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .modal-btn-confirm:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <a href="/mobile/index" class="back-btn">←</a>
+            <h1>上传票据</h1>
+        </div>
+
+        <!-- 上传区域 -->
+        <div class="upload-section">
+            <div class="upload-title">
+                <span>📷</span>
+                <span>发票照片</span>
+                <span class="upload-hint">支持多选</span>
+            </div>
+
+            <!-- 图片网格 -->
+            <div class="image-grid" id="imageGrid">
+                <!-- 添加按钮 -->
+                <div class="image-item add-btn" id="addBtn">
+                    <div class="add-icon">+</div>
+                    <div class="add-text">添加照片</div>
+                </div>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="image-count" id="imageCount">
+                已选择 <span id="countNum">0</span> 张照片
+            </div>
+
+            <!-- 隐藏的文件输入 -->
+            <input type="file" id="fileInput" accept="image/*" multiple capture="environment">
+        </div>
+    </div>
+
+    <!-- 底部按钮 -->
+    <div class="bottom-bar">
+        <button class="recognize-btn" id="recognizeBtn" disabled>
+            开始识别
+        </button>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <a href="/mobile/index" class="nav-item">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-text">首页</div>
+        </a>
+        <a href="/mobile/ticket-wallet" class="nav-item">
+            <div class="nav-icon">🎫</div>
+            <div class="nav-text">票夹</div>
+        </a>
+        <a href="/mobile/reimb/history" class="nav-item">
+            <div class="nav-icon">📝</div>
+            <div class="nav-text">报销</div>
+        </a>
+        <a href="/mobile/profile" class="nav-item">
+            <div class="nav-icon">👤</div>
+            <div class="nav-text">我的</div>
+        </a>
+    </div>
+
+    <script src="/mobile/js/mobile-auth.js"></script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+    <script>
+        let selectedImages = [];
+        const fileInput = document.getElementById('fileInput');
+        const imageGrid = document.getElementById('imageGrid');
+        const addBtn = document.getElementById('addBtn');
+        const recognizeBtn = document.getElementById('recognizeBtn');
+        const countNum = document.getElementById('countNum');
+        const MAX_UPLOAD_SIZE = Math.floor(3.8 * 1024 * 1024);
+        const MAX_IMAGE_SIDE = 2000;
+        const MIN_IMAGE_SIDE = 1600;
+        const IMAGE_QUALITY_STEPS = [0.9, 0.82, 0.74, 0.68, 0.65];
+        
+        // 从 localStorage 中获取员工ID（持久化存储）
+        const employeeId = localStorage.getItem('employeeId');
+        
+        // 页面加载时检查是否有员工ID
+        if (!employeeId) {
+            showToast('未检测到登录信息，请从首页进入');
+            setTimeout(() => {
+                window.location.href = '/mobile/app-login';
+            }, 1500);
+        }
+
+        // Toast 提示
+        function showToast(message, duration = 2000) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+
+        // 确认对话框
+        function showConfirm(message, onConfirm, onCancel) {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            
+            const content = document.createElement('div');
+            content.className = 'modal-content';
+            
+            content.innerHTML = `
+                <div class="modal-message">${message}</div>
+                <div class="modal-buttons">
+                    <button class="modal-btn modal-btn-cancel">取消</button>
+                    <button class="modal-btn modal-btn-confirm">确定</button>
+                </div>
+            `;
+            
+            overlay.appendChild(content);
+            document.body.appendChild(overlay);
+            
+            const cancelBtn = content.querySelector('.modal-btn-cancel');
+            const confirmBtn = content.querySelector('.modal-btn-confirm');
+            
+            cancelBtn.onclick = () => {
+                overlay.remove();
+                if (onCancel) onCancel();
+            };
+            
+            confirmBtn.onclick = () => {
+                overlay.remove();
+                if (onConfirm) onConfirm();
+            };
+            
+            // 点击遮罩层关闭
+            overlay.onclick = (e) => {
+                if (e.target === overlay) {
+                    overlay.remove();
+                    if (onCancel) onCancel();
+                }
+            };
+        }
+
+        // 点击添加按钮触发文件选择
+        addBtn.addEventListener('click', function() {
+            fileInput.click();
+        });
+
+        // 文件选择处理
+        fileInput.addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            
+            files.forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(event) {
+                        selectedImages.push({
+                            file: file,
+                            preview: event.target.result
+                        });
+                        renderImages();
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // 清空input，允许重复选择同一文件
+            fileInput.value = '';
+        });
+
+        // 渲染图片列表
+        function renderImages() {
+            // 清空网格（保留添加按钮）
+            imageGrid.innerHTML = '';
+            
+            // 添加已选择的图片
+            selectedImages.forEach((img, index) => {
+                const imageItem = document.createElement('div');
+                imageItem.className = 'image-item has-image';
+                
+                const imgElement = document.createElement('img');
+                imgElement.src = img.preview;
+                imgElement.alt = '发票' + (index + 1);
+                
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.onclick = function(e) {
+                    e.stopPropagation();
+                    removeImage(index);
+                };
+                
+                imageItem.appendChild(imgElement);
+                imageItem.appendChild(deleteBtn);
+                imageGrid.appendChild(imageItem);
+            });
+            
+            // 添加添加按钮
+            imageGrid.appendChild(addBtn);
+            
+            // 更新计数和按钮状态
+            updateCount();
+        }
+
+        // 删除图片
+        function removeImage(index) {
+            selectedImages.splice(index, 1);
+            renderImages();
+        }
+
+        // 更新计数
+        function updateCount() {
+            countNum.textContent = selectedImages.length;
+            recognizeBtn.disabled = selectedImages.length === 0;
+        }
+
+        // 开始识别按钮点击事件
+        recognizeBtn.addEventListener('click', function() {
+            if (selectedImages.length === 0) {
+                showToast('请先选择发票照片');
+                return;
+            }
+            
+            // 禁用按钮，显示加载状态
+            recognizeBtn.disabled = true;
+            recognizeBtn.textContent = '上传中...';
+            
+            // 上传所有图片
+            uploadImages();
+        });
+
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = function(event) {
+                    const image = new Image();
+                    image.onload = function() {
+                        resolve(image);
+                    };
+                    image.onerror = function() {
+                        reject(new Error('图片读取失败，请重新选择照片'));
+                    };
+                    image.src = event.target.result;
+                };
+
+                reader.onerror = function() {
+                    reject(new Error('图片读取失败，请重新选择照片'));
+                };
+
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function dataUrlToBlob(dataUrl) {
+            const parts = dataUrl.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+            const binary = atob(parts[1]);
+            const bytes = new Uint8Array(binary.length);
+
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            return new Blob([bytes], { type: mime });
+        }
+
+        function canvasToBlob(canvas, type, quality) {
+            return new Promise((resolve, reject) => {
+                if (canvas.toBlob) {
+                    canvas.toBlob(function(blob) {
+                        if (blob) {
+                            resolve(blob);
+                        } else {
+                            reject(new Error('图片压缩失败，请重新拍摄后上传'));
+                        }
+                    }, type, quality);
+                    return;
+                }
+
+                try {
+                    resolve(dataUrlToBlob(canvas.toDataURL(type, quality)));
+                } catch (e) {
+                    reject(new Error('当前浏览器不支持图片压缩，请重新拍摄较小尺寸照片后上传'));
+                }
+            });
+        }
+
+        function getCompressedFileName(file) {
+            const originalName = file.name || 'receipt.jpg';
+            const baseName = originalName.replace(/\.[^.]*$/, '') || 'receipt';
+            return baseName + '.jpg';
+        }
+
+        function createCompressedFile(blob, sourceFile) {
+            const fileName = getCompressedFileName(sourceFile);
+
+            if (typeof File === 'function') {
+                return new File([blob], fileName, {
+                    type: 'image/jpeg',
+                    lastModified: sourceFile.lastModified || Date.now()
+                });
+            }
+
+            blob.name = fileName;
+            blob.lastModified = sourceFile.lastModified || Date.now();
+            return blob;
+        }
+
+        function drawImageToCanvas(image, maxSide) {
+            const originalWidth = image.naturalWidth || image.width;
+            const originalHeight = image.naturalHeight || image.height;
+            const scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
+            const width = Math.max(1, Math.round(originalWidth * scale));
+            const height = Math.max(1, Math.round(originalHeight * scale));
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+
+            if (!context) {
+                throw new Error('当前浏览器不支持图片压缩，请重新拍摄较小尺寸照片后上传');
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, width, height);
+            context.drawImage(image, 0, 0, width, height);
+            return canvas;
+        }
+
+        async function compressImageForUpload(file) {
+            if (!file || !file.type || !file.type.startsWith('image/')) {
+                throw new Error('请选择图片格式的票据照片');
+            }
+
+            if (file.size <= MAX_UPLOAD_SIZE) {
+                return file;
+            }
+
+            if (!window.FileReader || !window.Image || !document.createElement('canvas').getContext) {
+                throw new Error('当前浏览器不支持图片压缩，请重新拍摄较小尺寸照片后上传');
+            }
+
+            const image = await loadImageFromFile(file);
+            const maxSides = [MAX_IMAGE_SIDE, 1800, MIN_IMAGE_SIDE];
+            let lastBlob = null;
+
+            for (let i = 0; i < maxSides.length; i++) {
+                const canvas = drawImageToCanvas(image, maxSides[i]);
+
+                for (let j = 0; j < IMAGE_QUALITY_STEPS.length; j++) {
+                    const blob = await canvasToBlob(canvas, 'image/jpeg', IMAGE_QUALITY_STEPS[j]);
+                    lastBlob = blob;
+
+                    if (blob.size <= MAX_UPLOAD_SIZE) {
+                        return createCompressedFile(blob, file);
+                    }
+                }
+            }
+
+            if (lastBlob && lastBlob.size <= MAX_UPLOAD_SIZE) {
+                return createCompressedFile(lastBlob, file);
+            }
+
+            throw new Error('图片压缩后仍超过4MB，请裁剪票据区域或重新拍摄后上传');
+        }
+
+        // 上传图片到OSS
+        async function uploadImages() {
+            // 验证必要参数
+            if (!employeeId) {
+                showToast('缺少员工ID信息，请重新登录');
+                recognizeBtn.disabled = false;
+                recognizeBtn.textContent = '开始识别';
+                return;
+            }
+
+            const imagesToUpload = selectedImages.slice();
+            let uploadedCount = 0;
+            const total = imagesToUpload.length;
+            const uploadedUrls = [];
+            const pendingConfirmReceipts = [];
+
+            for (let index = 0; index < imagesToUpload.length; index++) {
+                const img = imagesToUpload[index];
+
+                try {
+                    recognizeBtn.textContent = `压缩中 ${index + 1}/${total}`;
+                    const uploadFile = await compressImageForUpload(img.file);
+                    const formData = new FormData();
+                    formData.append('file', uploadFile, uploadFile.name || getCompressedFileName(img.file));
+                    formData.append('employeeId', employeeId);
+
+                    recognizeBtn.textContent = `上传中 ${index + 1}/${total}`;
+                    const response = await fetch('/mobile/receipt/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        const message = response.status === 413
+                            ? '图片仍超过上传限制，请裁剪票据区域或重新拍摄后上传'
+                            : '上传失败（' + response.status + '）';
+                        throw new Error(message);
+                    }
+
+                    recognizeBtn.textContent = `识别中 ${index + 1}/${total}`;
+                    const result = await response.json();
+
+                    if (result.code === 0) {
+                        // 获取票据类型名称
+                        const receiptTypeMap = {
+                            '1': '增值税专用发票',
+                            '2': '增值税普通发票',
+                            '3': '电子普通发票',
+                            '4': '电子专用发票',
+                            '5': '火车票',
+                            '6': '机票'
+                        };
+                        const typeName = receiptTypeMap[result.data.receiptType] || '其他票据';
+
+                        const receiptItem = {
+                            index: index,
+                            url: result.data.imageUrl,
+                            preview: img.preview,
+                            type: typeName,
+                            receiptType: result.data.receiptType,
+                            invoiceNumber: result.data.invoiceNumber,
+                            totalAmount: result.data.totalAmount,
+                            ocrData: result.data.ocrData
+                        };
+
+                        if (result.data.requireConfirm) {
+                            pendingConfirmReceipts.push(receiptItem);
+                        } else {
+                            uploadedUrls.push(receiptItem);
+                        }
+                    } else {
+                        throw new Error(result.msg || '上传失败');
+                    }
+
+                    uploadedCount++;
+                    recognizeBtn.textContent = `识别完成 ${uploadedCount}/${total}`;
+                } catch (error) {
+                    console.error('上传失败:', error);
+                    showToast('第' + (index + 1) + '张图片上传失败：' + error.message);
+                    uploadedCount++;
+                    recognizeBtn.textContent = `识别完成 ${uploadedCount}/${total}`;
+                }
+            }
+
+            if (uploadedUrls.length > 0 || pendingConfirmReceipts.length > 0) {
+                handleUploadComplete(uploadedUrls, pendingConfirmReceipts);
+            } else {
+                recognizeBtn.disabled = false;
+                recognizeBtn.textContent = '开始识别';
+            }
+        }
+
+        // 识别完成后，其他票据需要员工确认是否保存
+        function handleUploadComplete(savedReceipts, pendingConfirmReceipts) {
+            if (pendingConfirmReceipts.length === 0) {
+                onUploadSuccess(savedReceipts);
+                return;
+            }
+
+            let message = `识别到 ${pendingConfirmReceipts.length} 张其他票据，是否保存到票夹？\n\n`;
+            pendingConfirmReceipts.forEach((item, index) => {
+                const amountText = item.totalAmount ? `，金额 ¥${parseFloat(item.totalAmount).toFixed(2)}` : '';
+                message += `${index + 1}. ${item.type}${amountText}\n`;
+            });
+            if (savedReceipts.length > 0) {
+                message += '\n电子发票、火车票等正常票据已自动保存。';
+            }
+
+            showConfirm(message,
+                () => confirmSaveReceipts(savedReceipts, pendingConfirmReceipts),
+                () => {
+                    showToast('已取消保存其他票据');
+                    if (savedReceipts.length > 0) {
+                        onUploadSuccess(savedReceipts);
+                    } else {
+                        resetUploadState();
+                    }
+                }
+            );
+        }
+
+        // 确认保存其他票据
+        function confirmSaveReceipts(savedReceipts, pendingConfirmReceipts) {
+            recognizeBtn.disabled = true;
+            recognizeBtn.textContent = '保存中...';
+
+            const saveTasks = pendingConfirmReceipts.map(item => {
+                return fetch('/mobile/receipt/confirmSave', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        employeeId: employeeId,
+                        imageUrl: item.url,
+                        ocrData: item.ocrData
+                    })
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.code !== 0) {
+                        throw new Error(result.msg || '保存失败');
+                    }
+
+                    item.invoiceNumber = result.data.invoiceNumber;
+                    item.totalAmount = result.data.totalAmount || item.totalAmount;
+                    item.receiptType = result.data.receiptType || item.receiptType;
+                    savedReceipts.push(item);
+                });
+            });
+
+            Promise.all(saveTasks)
+                .then(() => onUploadSuccess(savedReceipts))
+                .catch(error => {
+                    console.error('保存其他票据失败:', error);
+                    showToast('其他票据保存失败：' + error.message);
+                    if (savedReceipts.length > 0) {
+                        onUploadSuccess(savedReceipts);
+                    } else {
+                        resetUploadState();
+                    }
+                });
+        }
+
+        function resetUploadState() {
+            selectedImages = [];
+            renderImages();
+            recognizeBtn.disabled = false;
+            recognizeBtn.textContent = '开始识别';
+        }
+
+        // 上传成功回调
+        function onUploadSuccess(uploadedUrls) {
+            console.log('所有图片上传成功:', uploadedUrls);
+            
+            // 显示识别结果摘要
+            let summary = `✅ 识别完成！共保存 ${uploadedUrls.length} 张票据\n\n`;
+            
+            // 统计各类票据数量
+            const typeCount = {};
+            let totalAmount = 0;
+            
+            uploadedUrls.forEach(item => {
+                const type = item.type || '其他';
+                typeCount[type] = (typeCount[type] || 0) + 1;
+                if (item.totalAmount) {
+                    totalAmount += parseFloat(item.totalAmount);
+                }
+            });
+            
+            // 按类型显示统计
+            for (const [type, count] of Object.entries(typeCount)) {
+                summary += `${type}: ${count} 张\n`;
+            }
+            
+            summary += `\n总金额: ¥${totalAmount.toFixed(2)}\n`;
+            summary += '\n是否前往票夹页面查看？';
+            
+            // 使用自定义确认对话框
+            showConfirm(summary, 
+                () => {
+                    // 用户点击“确定”，跳转到票夹页面
+                    window.location.href = '/mobile/ticket-wallet';
+                },
+                () => {
+                    // 用户点击“取消”，清空已上传图片，继续上传
+                    resetUploadState();
+                }
+            );
+        }
+    </script>
+</body>
+</html>

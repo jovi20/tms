@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyCompanyPolicyCityRelMapper">
+    
+    <resultMap type="CyCompanyPolicyCityRel" id="CyCompanyPolicyCityRelResult">
+        <result property="id"            column="id"             />
+        <result property="cityLimitId"   column="city_limit_id"  />
+        <result property="cityCode"      column="city_code"      />
+        <result property="cityName"      column="city_name"      />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectCyCompanyPolicyCityRelVo">
+        select id, city_limit_id, city_code, city_name, create_by, create_time
+        from t_cy_company_policy_city_rel
+    </sql>
+
+    <select id="selectCyCompanyPolicyCityRelById" parameterType="String" resultMap="CyCompanyPolicyCityRelResult">
+        <include refid="selectCyCompanyPolicyCityRelVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectByCityLimitId" parameterType="String" resultMap="CyCompanyPolicyCityRelResult">
+        <include refid="selectCyCompanyPolicyCityRelVo"/>
+        where city_limit_id = #{cityLimitId}
+    </select>
+        
+    <insert id="insertCyCompanyPolicyCityRel" parameterType="CyCompanyPolicyCityRel">
+        insert into t_cy_company_policy_city_rel
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="cityLimitId != null and cityLimitId != ''">city_limit_id,</if>
+            <if test="cityCode != null and cityCode != ''">city_code,</if>
+            <if test="cityName != null and cityName != ''">city_name,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="cityLimitId != null and cityLimitId != ''">#{cityLimitId},</if>
+            <if test="cityCode != null and cityCode != ''">#{cityCode},</if>
+            <if test="cityName != null and cityName != ''">#{cityName},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <insert id="batchInsertCityRel">
+        insert into t_cy_company_policy_city_rel (id, city_limit_id, city_code, city_name, create_by, create_time) values
+        <foreach item="item" index="index" collection="list" separator=",">
+            (#{item.id}, #{item.cityLimitId}, #{item.cityCode}, #{item.cityName}, #{item.createBy}, sysdate())
+        </foreach>
+    </insert>
+
+    <delete id="deleteCyCompanyPolicyCityRelById" parameterType="String">
+        delete from t_cy_company_policy_city_rel where id = #{id}
+    </delete>
+
+    <delete id="deleteByCityLimitId" parameterType="String">
+        delete from t_cy_company_policy_city_rel where city_limit_id = #{cityLimitId}
+    </delete>
+</mapper>

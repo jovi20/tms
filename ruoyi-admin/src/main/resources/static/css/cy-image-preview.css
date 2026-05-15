@@ -1,0 +1,120 @@
+.cy-preview-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.78);
+}
+.cy-preview-mask.show {
+    display: flex !important;
+}
+.cy-preview-panel {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    margin: auto;
+    width: min(96vw, 1180px);
+    height: min(92vh, 820px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    background: #111827;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.cy-preview-head {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    color: #fff;
+    background: #1f2937;
+}
+.cy-preview-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+.cy-preview-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.cy-preview-tools button {
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 4px;
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    cursor: pointer;
+}
+.cy-preview-scale {
+    min-width: 48px;
+    text-align: center;
+    color: #d1d5db;
+    font-size: 12px;
+}
+.cy-preview-body {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.cy-preview-body img {
+    max-width: 92%;
+    max-height: 92%;
+    object-fit: contain;
+    cursor: grab;
+    user-select: none;
+}
+.cy-preview-body iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+}
+
+.cy-image-preview-modal.in {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+}
+.cy-image-preview-modal .modal-dialog {
+    margin: 0 auto !important;
+    width: 96vw;
+    max-width: 1180px;
+}
+.cy-image-preview-modal .modal-content {
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+}
+.cy-image-preview-modal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(92vh - 56px);
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.cy-image-preview-modal img {
+    max-width: 100% !important;
+    max-height: calc(92vh - 100px) !important;
+    object-fit: contain;
+}
+
+@media (max-width: 767px) {
+    .cy-preview-panel {
+        width: calc(100vw - 16px);
+        height: calc(100vh - 16px);
+    }
+    .cy-image-preview-modal .modal-dialog {
+        width: calc(100vw - 16px);
+    }
+}

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>报销系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: 80px;
+        }
+
+        /* 欢迎区域 */
+        .welcome-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            margin-bottom: 15px;
+        }
+
+        .welcome-title {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .welcome-name {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .welcome-company {
+            font-size: 14px;
+            opacity: 0.85;
+        }
+
+        /* 功能按钮区域 */
+        .action-section {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            padding: 0 16px;
+            margin-bottom: 16px;
+        }
+
+        .action-btn {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: block;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        .action-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            font-size: 24px;
+        }
+
+        .action-upload .action-icon {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .action-new .action-icon {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .action-text {
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        /* 待办提醒区域 */
+        .todo-section {
+            background: white;
+            margin: 0 16px 16px;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .todo-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .todo-icon {
+            font-size: 20px;
+            margin-right: 8px;
+        }
+
+        .todo-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .todo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+
+        .todo-number {
+            font-size: 24px;
+            font-weight: 600;
+            color: #667eea;
+            margin-right: 10px;
+            min-width: 40px;
+        }
+
+        .todo-desc {
+            font-size: 14px;
+            color: #666;
+            flex: 1;
+        }
+
+        /* 最近报销区域 */
+        .recent-section {
+            background: white;
+            margin: 0 16px;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .recent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .recent-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .recent-more {
+            font-size: 13px;
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .recent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .recent-item {
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .recent-item:hover {
+            background: #f0f2f5;
+        }
+
+        .recent-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .recent-route {
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+            flex: 1;
+        }
+
+        .recent-amount {
+            font-size: 18px;
+            font-weight: 600;
+            color: #f5576c;
+            margin-left: 10px;
+        }
+
+        .recent-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .recent-date {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .recent-status {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: #fff3e0;
+            color: #ff9800;
+            font-weight: 500;
+        }
+
+        .recent-status.approved {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+
+        .recent-status.rejected {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #999;
+            transition: all 0.3s ease;
+            padding: 5px 0;
+        }
+
+        .nav-item:hover {
+            color: #667eea;
+        }
+
+        .nav-item.active {
+            color: #667eea;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .nav-text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 欢迎区域 -->
+        <div class="welcome-section">
+            <div class="welcome-title">欢迎回来</div>
+            <div class="welcome-name" id="memberName">加载中...</div>
+            <div class="welcome-company" id="companyName">加载中...</div>
+        </div>
+
+        <!-- 功能按钮区域 -->
+        <div class="action-section">
+            <a href="/mobile/upload" class="action-btn action-upload">
+                <div class="action-icon">📤</div>
+                <div class="action-text">上传票据</div>
+            </a>
+            <a href="/mobile/submit" class="action-btn action-new">
+                <div class="action-icon">📝</div>
+                <div class="action-text">新建报销</div>
+            </a>
+        </div>
+
+        <!-- 待办提醒区域 -->
+        <div class="todo-section">
+            <div class="todo-header">
+                <span class="todo-icon">⏰</span>
+                <span class="todo-title">待办提醒</span>
+            </div>
+            <div class="todo-list" id="todoList">
+                <div class="todo-item">
+                    <span class="todo-number">0</span>
+                    <span class="todo-desc">张票据待确认</span>
+                </div>
+                <div class="todo-item">
+                    <span class="todo-number">0</span>
+                    <span class="todo-desc">条报销待提交</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近报销区域 -->
+        <div class="recent-section">
+            <div class="recent-header">
+                <span class="recent-title">最近报销</span>
+                <a href="/mobile/reimb/history" class="recent-more">查看全部 →</a>
+            </div>
+            <div class="recent-list" id="recentList">
+                <div class="recent-item">
+                    <div class="recent-route">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航栏 -->
+        <div class="bottom-nav">
+            <a href="/mobile/index" class="nav-item active">
+                <div class="nav-icon">🏠</div>
+                <div class="nav-text">首页</div>
+            </a>
+            <a href="/mobile/ticket-wallet" class="nav-item">
+                <div class="nav-icon">🎫</div>
+                <div class="nav-text">票夹</div>
+            </a>
+            <a href="/mobile/reimb/history" class="nav-item">
+                <div class="nav-icon">📝</div>
+                <div class="nav-text">报销</div>
+            </a>
+            <a href="/mobile/profile" class="nav-item">
+                <div class="nav-icon">👤</div>
+                <div class="nav-text">我的</div>
+            </a>
+        </div>
+    </div>
+
+    <script src="/mobile/js/mobile-auth.js"></script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+    <script th:inline="javascript">
+        // 从后端获取初始的memberId（首次访问时）
+        var initialMemberId = /*[[${memberId}]]*/ null;
+        
+        // 优先使用 localStorage 中的 employeeId
+        var employeeId = localStorage.getItem('employeeId');
+        
+        // 如果 localStorage 中没有，但 URL 参数中有，则存储到 localStorage
+        if (!employeeId && initialMemberId) {
+            employeeId = initialMemberId;
+            localStorage.setItem('employeeId', employeeId);
+            console.log('员工ID已从URL参数存储:', employeeId);
+        }
+        
+        // 加载用户信息
+        function loadUserInfo() {
+            if (!employeeId) {
+                // 没有员工ID，显示默认信息
+                document.getElementById('memberName').textContent = '访客';
+                document.getElementById('companyName').textContent = '未关联公司';
+                return;
+            }
+            
+            fetch('/mobile/userInfo?employeeId=' + employeeId)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.code === 0) {
+                        var userInfo = result.data;
+                        document.getElementById('memberName').textContent = userInfo.memberName || '访客';
+                        document.getElementById('companyName').textContent = userInfo.companyName || '未关联公司';
+                        console.log('用户信息加载成功:', userInfo);
+                    } else {
+                        console.error('加载用户信息失败:', result.msg);
+                        document.getElementById('memberName').textContent = '访客';
+                        document.getElementById('companyName').textContent = '未关联公司';
+                    }
+                })
+                .catch(error => {
+                    console.error('加载用户信息异常:', error);
+                    document.getElementById('memberName').textContent = '访客';
+                    document.getElementById('companyName').textContent = '未关联公司';
+                });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            var date = new Date(dateStr);
+            var year = date.getFullYear();
+            var month = String(date.getMonth() + 1).padStart(2, '0');
+            var day = String(date.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+
+        function formatAmount(amount) {
+            if (!amount) return '¥0.00';
+            return '¥' + parseFloat(amount).toFixed(2);
+        }
+
+        function getRecentStatusClass(status) {
+            if (status === 'finished') return 'approved';
+            if (status === 'rejectedB' || status === 'rejectedC') return 'rejected';
+            return '';
+        }
+
+        function loadHomeSummary() {
+            if (!employeeId) {
+                renderHomeSummary({
+                    unverifiedReceiptCount: 0,
+                    rejectedApplicationCount: 0,
+                    latestApplication: null
+                });
+                return;
+            }
+
+            fetch('/mobile/reimb/homeSummary?employeeId=' + employeeId)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.code === 0) {
+                        renderHomeSummary(result.data || {});
+                    } else {
+                        console.error('加载首页汇总失败:', result.msg);
+                        renderHomeSummary({});
+                    }
+                })
+                .catch(error => {
+                    console.error('加载首页汇总异常:', error);
+                    renderHomeSummary({});
+                });
+        }
+
+        function renderHomeSummary(data) {
+            var unverifiedReceiptCount = data.unverifiedReceiptCount || 0;
+            var rejectedApplicationCount = data.rejectedApplicationCount || 0;
+            document.getElementById('todoList').innerHTML =
+                '<div class="todo-item" onclick="window.location.href=\'/mobile/ticket-wallet\'">' +
+                '<span class="todo-number">' + unverifiedReceiptCount + '</span>' +
+                '<span class="todo-desc">张票据待确认</span>' +
+                '</div>' +
+                '<div class="todo-item" onclick="window.location.href=\'/mobile/reimb/history?statusGroup=pending\'">' +
+                '<span class="todo-number">' + rejectedApplicationCount + '</span>' +
+                '<span class="todo-desc">条报销待提交</span>' +
+                '</div>';
+
+            var latestApplication = data.latestApplication;
+            if (!latestApplication) {
+                document.getElementById('recentList').innerHTML =
+                    '<div class="recent-item">' +
+                    '<div class="recent-route">暂无报销记录</div>' +
+                    '</div>';
+                return;
+            }
+
+            var latestDetailUrl = MobileNav.withReturnUrl(
+                '/mobile/reimb/detail?id=' + encodeURIComponent(latestApplication.id) + '&employeeId=' + encodeURIComponent(employeeId || ''),
+                '/mobile/index'
+            );
+            document.getElementById('recentList').innerHTML =
+                '<div class="recent-item" onclick="window.location.href=\'' + latestDetailUrl + '\'">' +
+                '<div class="recent-top">' +
+                '<div class="recent-route">' + (latestApplication.title || '未命名报销') + '</div>' +
+                '<div class="recent-amount">' + formatAmount(latestApplication.totalAmount) + '</div>' +
+                '</div>' +
+                '<div class="recent-bottom">' +
+                '<span class="recent-date">' + formatDate(latestApplication.createTime) + '</span>' +
+                '<span class="recent-status ' + getRecentStatusClass(latestApplication.status) + '">' + (latestApplication.statusText || '-') + '</span>' +
+                '</div>' +
+                '</div>';
+        }
+        
+        // 页面加载时获取用户信息
+        window.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            loadHomeSummary();
+        });
+        
+        // 添加点击事件处理
+        document.querySelectorAll('.action-btn, .recent-item').forEach(item => {
+            item.addEventListener('click', function() {
+                console.log('Clicked:', this.textContent.trim());
+            });
+        });
+    </script>
+</body>
+</html>

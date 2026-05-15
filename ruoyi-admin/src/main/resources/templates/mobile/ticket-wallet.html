@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>票夹</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: 80px;
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* 统计卡片 */
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #999;
+        }
+
+        /* 筛选标签 */
+        .filter-section {
+            background: white;
+            margin: 0 16px 16px;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #f5f7fa;
+            color: #666;
+            font-size: 14px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .filter-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* 票据列表 */
+        .ticket-list {
+            padding: 0 16px;
+        }
+
+        .ticket-item {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease;
+        }
+
+        .ticket-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+        }
+
+        .ticket-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .ticket-type-section {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .ticket-type {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .ticket-status {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .ticket-status.pending {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .ticket-status.used {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+
+        .ticket-status.abnormal {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        /* 验真状态 */
+        .verify-status {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+
+        .verify-status.verified {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+
+        .verify-status.unverified {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .verify-status.failed {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        /* 问号提示图标 */
+        .help-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            color: #666;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 6px;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .help-icon:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        /* 悬浮提示框 */
+        .tooltip {
+            position: fixed;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+            min-width: 150px;
+            max-width: 320px;
+            z-index: 99999;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            animation: tooltipFadeIn 0.2s ease;
+            word-wrap: break-word;
+            white-space: normal;
+            pointer-events: none;
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+        }
+
+        .tooltip.tooltip-top::after {
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 6px 6px 0 6px;
+            border-color: rgba(0, 0, 0, 0.85) transparent transparent transparent;
+        }
+
+        .tooltip.tooltip-bottom::after {
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 6px 6px 6px;
+            border-color: transparent transparent rgba(0, 0, 0, 0.85) transparent;
+        }
+
+        @keyframes tooltipFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .ticket-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .ticket-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+            gap: 8px;
+        }
+
+        .ticket-date {
+            font-size: 13px;
+            color: #999;
+            flex: 1;
+        }
+
+        .ticket-industry {
+            font-size: 12px;
+            color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .ticket-amount {
+            font-size: 18px;
+            font-weight: 600;
+            color: #f5576c;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-text {
+            font-size: 16px;
+            color: #999;
+            margin-bottom: 20px;
+        }
+
+        .empty-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-size: 15px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #999;
+            transition: all 0.3s ease;
+            padding: 5px 0;
+        }
+
+        .nav-item:hover {
+            color: #667eea;
+        }
+
+        .nav-item.active {
+            color: #667eea;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .nav-text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>我的票夹</h1>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-section">
+            <div class="stat-card">
+                <div class="stat-number" id="pendingCount">0</div>
+                <div class="stat-label">待报销</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="usedCount">0</div>
+                <div class="stat-label">已报销</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="abnormalCount">0</div>
+                <div class="stat-label">异常票据</div>
+            </div>
+        </div>
+
+        <!-- 筛选标签 -->
+        <div class="filter-section">
+            <div class="filter-tabs">
+                <button class="filter-tab active">全部</button>
+                <button class="filter-tab">待报销</button>
+                <button class="filter-tab">已报销</button>
+                <button class="filter-tab">异常票据</button>
+            </div>
+        </div>
+
+        <!-- 票据列表 -->
+        <div class="ticket-list" id="ticketList">
+            <!-- 动态加载票据数据 -->
+        </div>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <a href="/mobile/index" class="nav-item">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-text">首页</div>
+        </a>
+        <a href="/mobile/ticket-wallet" class="nav-item active">
+            <div class="nav-icon">🎫</div>
+            <div class="nav-text">票夹</div>
+        </a>
+        <a href="/mobile/reimb/history" class="nav-item">
+            <div class="nav-icon">📝</div>
+            <div class="nav-text">报销</div>
+        </a>
+        <a href="/mobile/profile" class="nav-item">
+            <div class="nav-icon">👤</div>
+            <div class="nav-text">我的</div>
+        </a>
+    </div>
+
+    <script src="/mobile/js/mobile-auth.js"></script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+    <script th:inline="javascript">
+        // 从 localStorage 中获取员工ID
+        const employeeId = localStorage.getItem('employeeId');
+        let currentFilter = '';  // 当前筛选状态
+        
+        // 页面加载时检查是否有员工ID
+        if (!employeeId) {
+            alert('未检测到登录信息，请从首页进入');
+            window.location.href = '/mobile/app-login';
+        }
+        
+        // 票据类型字典
+        const receiptTypeDict = {
+            '1': '增值税专用发票',
+            '2': '增值税普通发票',
+            '3': '电子发票',
+            '4': '出租车票',
+            '5': '火车票',
+            '6': '飞机行程单'
+        };
+        
+        // 票据分类字典
+        const receiptCategoryDict = {
+            '1': '交通费',
+            '2': '出差补贴',
+            '3': '住宿费',
+            '4': '办公用品',
+            '5': '其他'
+        };
+        
+        // 票据行业字典
+        const receiptIndustryDict = {
+            '1': '住宿',
+            '3': '交通',
+            '2': '其他'
+        };
+        
+        // 使用状态字典
+        const useStatusDict = {
+            '0': { text: '待报销', class: 'pending' },
+            '1': { text: '待报销', class: 'pending' },
+            '2': { text: '已报销', class: 'used' },
+            '3': { text: '待报销', class: 'pending' },
+            '4': { text: '待报销', class: 'pending' }
+        };
+        
+        // 邮寄状态字典
+        const mailStatusDict = {
+            '0': '未邮寄',
+            '1': '已邮寄'
+        };
+        
+        // 加载票据列表
+        function loadReceiptList(filter) {
+            // 如果是特殊筛选条件，先加载全部数据再前端过滤
+            const needFrontendFilter = (filter === 'pending' || filter === 'abnormal');
+            
+            const url = '/mobile/receipt/list?employeeId=' + employeeId + 
+                       (!needFrontendFilter && filter ? '&useStatus=' + filter : '');
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.code === 0) {
+                        updateStats(result.data.stats);
+                        
+                        // 如果需要前端过滤
+                        let filteredList = result.data.list;
+                        if (needFrontendFilter) {
+                            filteredList = result.data.list.filter(ticket => {
+                                if (filter === 'pending') {
+                                    // 待报销：useStatus in ('0', '1', '3', '4')
+                                    return ['0', '1', '3', '4'].includes(ticket.useStatus);
+                                } else if (filter === 'abnormal') {
+                                    // 异常票据：verifyStatus = '2'
+                                    return ticket.verifyStatus === '2';
+                                }
+                                return true;
+                            });
+                        }
+                        
+                        renderTicketList(filteredList);
+                    } else {
+                        alert(result.msg || '加载失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('加载票据列表失败:', error);
+                    alert('加载失败，请重试');
+                });
+        }
+        
+        // 更新统计数据
+        function updateStats(stats) {
+            document.getElementById('pendingCount').textContent = stats.pending || 0;
+            document.getElementById('usedCount').textContent = stats.used || 0;
+            document.getElementById('abnormalCount').textContent = stats.abnormal || 0;
+        }
+        
+        // 渲染票据列表
+        function renderTicketList(list) {
+            const ticketListEl = document.getElementById('ticketList');
+            
+            if (!list || list.length === 0) {
+                ticketListEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🎫</div>
+                        <div class="empty-text">暂无票据数据</div>
+                        <a href="/mobile/upload" class="empty-btn">去上传票据</a>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            list.forEach(ticket => {
+                const statusInfo = useStatusDict[ticket.useStatus] || useStatusDict['0'];
+                const invoiceDate = formatDate(ticket.invoiceDate);
+                const createTime = formatDateTime(ticket.createTime);
+                
+                // 判断是否为发票类型
+                const isInvoice = ticket.receiptType !== '998' && ticket.receiptType !== '999';
+                
+                // 票据类型显示
+                let typeName = '';
+                if (isInvoice) {
+                    typeName = receiptTypeDict[ticket.receiptType] || '未知类型';
+                } else {
+                    typeName = '其他票据';
+                }
+                
+                // 票据行业（仅当有值时显示）
+                let industryHtml = '';
+                if (ticket.receiptIndustry) {
+                    const industryName = receiptIndustryDict[ticket.receiptIndustry] || '未知';
+                    industryHtml = `
+                        <span class="ticket-industry">${industryName}</span>
+                    `;
+                }
+                
+                // 验真状态（仅发票显示）
+                let verifyStatusHtml = '';
+                if (isInvoice) {
+                    if (ticket.verifyStatus === '1') {
+                        verifyStatusHtml = '<span class="verify-status verified">✓ 已验真</span>';
+                    } else if (ticket.verifyStatus === '3') {
+                        verifyStatusHtml = '<span class="verify-status verified">✓ 已收到纸质票</span>';
+                    } else if (ticket.verifyStatus === '4') {
+                        verifyStatusHtml = '<span class="verify-status verified">✓ 无需纸质票</span>';
+                    } else if (ticket.verifyStatus === '2') {
+                        verifyStatusHtml = '<span class="verify-status failed">✗ 验真失败</span>';
+                    } else {
+                        verifyStatusHtml = '<span class="verify-status unverified">待验真</span>';
+                    }
+                }
+                
+                // 邮寄状态（未验真的发票和其他票据显示）
+                let mailStatusHtml = '';
+                const isVerified = ['1', '3', '4'].includes(ticket.verifyStatus);
+                const needMailStatus = !isInvoice || !isVerified;
+                if (needMailStatus) {
+                    mailStatusHtml = `
+                        <span class="help-icon" data-tooltip="非发票类型票据，如是纸质票据请在报销时邮寄到企业进行验真。">?</span>
+                    `;
+                }
+                
+                html += `
+                    <div class="ticket-item" onclick="viewTicketDetail('${ticket.id}')">
+                        <div class="ticket-header">
+                            <div class="ticket-type-section">
+                                <div class="ticket-type">${typeName}</div>
+                                ${verifyStatusHtml}
+                                ${mailStatusHtml}
+                            </div>
+                            <span class="ticket-status ${statusInfo.class}">${statusInfo.text}</span>
+                        </div>
+                        <div class="ticket-info">
+                `;
+                
+                // 根据是否为发票显示不同信息
+                if (isInvoice) {
+                    // 判断是否为火车票类型（receiptType=5）或机票类型（receiptType=6）
+                    const isTrainTicket = ticket.receiptType === '5';
+                    const isFlightTicket = ticket.receiptType === '6';
+                    const isTransportTicket = isTrainTicket || isFlightTicket;
+                    
+                    // 发票类型显示
+                    html += `
+                            <div class="info-item">
+                                <span class="info-label">发票号码</span>
+                                <span class="info-value">${ticket.invoiceNumber || '-'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">开票日期</span>
+                                <span class="info-value">${invoiceDate}</span>
+                            </div>
+                    `;
+                    
+                    // 火车票/机票显示出发地-目的地，其他发票显示销方名称
+                    if (isTransportTicket) {
+                        // 从 OCR 数据中获取出发地和目的地
+                        let departure = '-';
+                        let destination = '-';
+                        if (ticket.ocrData) {
+                            try {
+                                const ocrData = typeof ticket.ocrData === 'string' ? JSON.parse(ticket.ocrData) : ticket.ocrData;
+                                // 百望云OCR返回的字段是 leaveCity 和 arriveCity
+                                departure = ocrData.leaveCity || ocrData.departureStation || ocrData.startStation || '-';
+                                destination = ocrData.arriveCity || ocrData.arrivalStation || ocrData.endStation || '-';
+                            } catch(e) {
+                                console.error('解析OCR数据失败:', e);
+                            }
+                        }
+                        html += `
+                            <div class="info-item">
+                                <span class="info-label">行程</span>
+                                <span class="info-value">${departure} → ${destination}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">价税合计</span>
+                                <span class="info-value" style="color: #f5576c; font-weight: 600;">￥${formatAmount(ticket.totalAmount)}</span>
+                            </div>
+                        `;
+                    } else {
+                        html += `
+                            <div class="info-item">
+                                <span class="info-label">销方名称</span>
+                                <span class="info-value">${ticket.sellerName || '-'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">价税合计</span>
+                                <span class="info-value" style="color: #f5576c; font-weight: 600;">￥${formatAmount(ticket.totalAmount)}</span>
+                            </div>
+                        `;
+                    }
+                } else {
+                    // 其他票据显示
+                    html += `
+                            <div class="info-item">
+                                <span class="info-label">票据号码</span>
+                                <span class="info-value">${ticket.invoiceNumber || '-'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">上传时间</span>
+                                <span class="info-value">${createTime}</span>
+                            </div>
+                    `;
+                }
+                
+                html += `
+                        </div>
+                        <div class="ticket-footer">
+                            <span class="ticket-date">${isInvoice ? '上传时间: ' + createTime : ''}</span>
+                            ${industryHtml}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            ticketListEl.innerHTML = html;
+        }
+        
+        // 格式化日期
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            return dateStr.substring(0, 10);
+        }
+        
+        // 格式化日期时间
+        function formatDateTime(dateTimeStr) {
+            if (!dateTimeStr) return '-';
+            return dateTimeStr.substring(0, 10);
+        }
+        
+        // 格式化金额
+        function formatAmount(amount) {
+            if (!amount) return '0.00';
+            return parseFloat(amount).toFixed(2);
+        }
+        
+        // 查看票据详情
+        function viewTicketDetail(ticketId) {
+            window.location.href = MobileNav.withReturnUrl('/mobile/receipt/detail?id=' + encodeURIComponent(ticketId), '/mobile/ticket-wallet');
+        }
+        
+        // 显示悬浮提示框
+        let currentTooltip = null;
+        
+        function showTooltip(element, text) {
+            // 移除已存在的提示框
+            if (currentTooltip) {
+                currentTooltip.remove();
+            }
+            
+            const rect = element.getBoundingClientRect();
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = text;
+            
+            // 先添加到DOM以获取实际尺寸
+            document.body.appendChild(tooltip);
+            const tooltipRect = tooltip.getBoundingClientRect();
+            const tooltipWidth = tooltipRect.width;
+            const tooltipHeight = tooltipRect.height;
+            
+            // 计算位置：优先在上方显示，空间不足则在下方
+            const margin = 10; // 与元素的间距
+            let top, left;
+            let positionClass = 'tooltip-top';
+            
+            // 检查上方空间是否足够
+            const spaceAbove = rect.top - margin;
+            const spaceBelow = window.innerHeight - rect.bottom - margin;
+            
+            if (spaceAbove >= tooltipHeight) {
+                // 在上方显示
+                top = rect.top - tooltipHeight - margin;
+                positionClass = 'tooltip-top';
+            } else if (spaceBelow >= tooltipHeight) {
+                // 在下方显示
+                top = rect.bottom + margin;
+                positionClass = 'tooltip-bottom';
+            } else {
+                // 上下都不够，选择空间较大的一侧
+                if (spaceAbove > spaceBelow) {
+                    top = Math.max(margin, rect.top - tooltipHeight - margin);
+                    positionClass = 'tooltip-top';
+                } else {
+                    top = Math.min(window.innerHeight - tooltipHeight - margin, rect.bottom + margin);
+                    positionClass = 'tooltip-bottom';
+                }
+            }
+            
+            // 水平居中于元素
+            left = rect.left + (rect.width / 2) - (tooltipWidth / 2);
+            
+            // 确保不超出左右边界
+            const screenWidth = window.innerWidth;
+            if (left < margin) {
+                left = margin;
+            } else if (left + tooltipWidth > screenWidth - margin) {
+                left = screenWidth - tooltipWidth - margin;
+            }
+            
+            tooltip.style.top = top + 'px';
+            tooltip.style.left = left + 'px';
+            tooltip.classList.add(positionClass);
+            
+            currentTooltip = tooltip;
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                if (tooltip.parentNode) {
+                    tooltip.remove();
+                    currentTooltip = null;
+                }
+            }, 3000);
+            
+            // 点击其他地方关闭
+            setTimeout(() => {
+                document.addEventListener('click', function closeTooltip() {
+                    if (tooltip.parentNode) {
+                        tooltip.remove();
+                        currentTooltip = null;
+                    }
+                    document.removeEventListener('click', closeTooltip);
+                });
+            }, 100);
+        }
+        
+        // 事件委托处理问号图标点击
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('help-icon')) {
+                e.stopPropagation();
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                const text = e.target.getAttribute('data-tooltip');
+                if (text) {
+                    showTooltip(e.target, text);
+                }
+                return false;
+            }
+        }, true);  // 使用捕获阶段
+        
+        // 筛选标签切换
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // 根据筛选条件加载数据
+                const filterText = this.textContent.trim();
+                if (filterText === '全部') {
+                    currentFilter = '';
+                } else if (filterText === '待报销') {
+                    currentFilter = 'pending';  // 特殊标记，前端过滤
+                } else if (filterText === '已报销') {
+                    currentFilter = '2';
+                } else if (filterText === '异常票据') {
+                    currentFilter = 'abnormal';
+                }
+                
+                loadReceiptList(currentFilter);
+            });
+        });
+        
+        // 页面加载时获取数据
+        window.addEventListener('DOMContentLoaded', function() {
+            loadReceiptList('');
+        });
+    </script>
+</body>
+</html>

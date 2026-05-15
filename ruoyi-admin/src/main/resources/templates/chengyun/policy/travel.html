@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('差旅报销配置')" />
+    <style>
+        .config-container {
+            padding: 20px;
+        }
+        .config-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #1ab394;
+        }
+        
+        /* 类目选择样式 */
+        .category-selector {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .category-checkbox {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+        }
+        .category-checkbox:hover {
+            border-color: #1ab394;
+            background: #f0f9ff;
+        }
+        .category-checkbox.checked {
+            border-color: #1ab394;
+            background: #e6f7ff;
+        }
+        .category-checkbox input[type="checkbox"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .category-icon {
+            font-size: 24px;
+            margin-right: 8px;
+        }
+        .category-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        /* 类目Tab布局 */
+        .category-tabs-container {
+            display: flex;
+            gap: 20px;
+            min-height: 500px;
+        }
+        .category-tabs-left {
+            width: 200px;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .category-tab-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .category-tab-item:hover {
+            background: #f0f9ff;
+        }
+        .category-tab-item.active {
+            background: #e6f7ff;
+            border-left: 3px solid #1ab394;
+        }
+        .category-tab-icon {
+            font-size: 20px;
+        }
+        .category-tab-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .category-tabs-right {
+            flex: 1;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .category-config-panel {
+            display: none;
+        }
+        .category-config-panel.active {
+            display: block;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #1ab394;
+        }
+        .panel-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        .panel-status {
+            font-size: 13px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            background: #52c41a;
+            color: white;
+        }
+        .panel-status.unconfigured {
+            background: #faad14;
+        }
+        
+        /* 配置类型选择 */
+        .config-type-selector {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .config-type-option {
+            flex: 1;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .config-type-option:hover {
+            border-color: #1ab394;
+            background: #f0f9ff;
+        }
+        .config-type-option.active {
+            border-color: #1ab394;
+            background: #e6f7ff;
+        }
+        .config-type-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+        .config-type-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        .config-type-desc {
+            font-size: 13px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .config-detail {
+            display: none;
+        }
+        .config-detail.active {
+            display: block;
+        }
+        
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        .form-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #1ab394;
+        }
+        
+         /* 限额类型选择 */
+        .limit-type-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .limit-type-option {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .limit-type-option:hover {
+            border-color: #1ab394;
+            background: #f0f9ff;
+        }
+        .limit-type-option.active {
+            border-color: #1ab394;
+            background: #e6f7ff;
+        }
+        .limit-type-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        /* 城市限额样式 */
+        .unified-limit-config {
+            display: none;
+        }
+        .unified-limit-config.active {
+            display: block;
+        }
+        .city-limit-config {
+            display: none;
+        }
+        .city-limit-config.active {
+            display: block;
+        }
+        .btn-add-city {
+            background: #1ab394;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        .btn-add-city:hover {
+            opacity: 0.9;
+        }
+        .city-limit-list {
+            margin-top: 15px;
+        }
+        .city-limit-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .city-limit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .city-limit-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .btn-remove-city {
+            background: #ff4d4f;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn-remove-city:hover {
+            opacity: 0.8;
+        }
+        .btn-select-city {
+            background: #1890ff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-select-city:hover {
+            opacity: 0.9;
+        }
+        .city-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .city-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #1890ff;
+        }
+        .city-tag-remove {
+            margin-left: 5px;
+            cursor: pointer;
+            color: #ff4d4f;
+            font-weight: bold;
+        }
+        .city-tag-remove:hover {
+            color: #cf1322;
+        }
+        
+        /* 保存按钮 */
+        .save-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .save-btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body class="white-bg">
+    <div class="config-container">
+        <form id="form-policy-config">
+            <input type="hidden" name="companyId" th:value="${companyId}" />
+            
+            <!-- 第一步：选择启用的类目 -->
+            <div class="config-section">
+                <div class="section-title">第一步：选择启用的报销类目</div>
+                <div class="category-selector" id="categorySelector">
+                    <div style="padding: 12px 0; color: #999;">正在加载类目...</div>
+                </div>
+            </div>
+
+            <!-- 第二步：为每个启用的类目配置政策 -->
+            <div class="config-section">
+                <div class="section-title">第二步：配置各类目报销政策</div>
+                <div class="category-tabs-container" id="categoryTabsContainer">
+                    <!-- 左侧Tab列表 -->
+                    <div class="category-tabs-left" id="categoryTabsLeft">
+                        <!-- 动态生成Tab项 -->
+                    </div>
+                    
+                    <!-- 右侧配置面板 -->
+                    <div class="category-tabs-right" id="categoryTabsRight">
+                        <div style="text-align: center; padding: 100px 20px; color: #999;">
+                            <div style="font-size: 48px; margin-bottom: 20px;">👈</div>
+                            <div style="font-size: 16px;">请先在左侧选择要配置的类目</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center;">
+                <button type="button" class="save-btn" onclick="saveAllConfig()">保存所有配置</button>
+            </div>
+        </form>
+    </div>
+
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var prefix = ctx + "chengyun/policy";
+        var companyId = /*[[${companyId}]]*/ '';
+        var categoryOptions = [];
+        var categoryOptionMap = {};
+        
+        // 参数校验
+        if (!companyId || companyId === 'null' || companyId === 'undefined') {
+            console.error('companyId 为空或未定义');
+            alert('企业ID不能为空');
+        }
+        
+        console.log('当前 companyId:', companyId);
+        
+        var enabledCategories = []; // 启用的类目列表
+        var categoryConfigs = {}; // 各类目的配置数据
+
+        $(function() {
+            loadTravelCategoryOptions();
+        });
+
+        function sortCategories(categories) {
+            return [...categories].sort(function(a, b) {
+                var orderA = getCategorySortOrder(a.categoryCode, a.sortOrder);
+                var orderB = getCategorySortOrder(b.categoryCode, b.sortOrder);
+
+                if (orderA !== orderB) {
+                    return orderA - orderB;
+                }
+
+                return (a.categoryName || '').localeCompare(b.categoryName || '');
+            });
+        }
+
+        function getCategorySortOrder(code, fallbackSortOrder) {
+            var directSortOrder = parseInt(fallbackSortOrder, 10);
+            if (!isNaN(directSortOrder)) {
+                return directSortOrder;
+            }
+            var option = categoryOptionMap[code];
+            var sortOrder = option ? parseInt(option.sortOrder, 10) : NaN;
+            return isNaN(sortOrder) ? 999 : sortOrder;
+        }
+
+        function loadTravelCategoryOptions() {
+            $.ajax({
+                url: prefix + "/getTravelCategoryOptions",
+                type: "get",
+                success: function(result) {
+                    if (result.code === 0) {
+                        categoryOptions = sortCategories(result.data || []);
+                        categoryOptionMap = {};
+                        categoryOptions.forEach(function(item) {
+                            categoryOptionMap[item.categoryCode] = item;
+                        });
+                        renderCategorySelector();
+                        bindCategoryCheckboxEvents();
+                        loadEnabledCategories();
+                    } else {
+                        $('#categorySelector').html('<div style="padding: 12px 0; color: #f56c6c;">类目加载失败</div>');
+                    }
+                },
+                error: function() {
+                    $('#categorySelector').html('<div style="padding: 12px 0; color: #f56c6c;">类目加载失败</div>');
+                }
+            });
+        }
+
+        function renderCategorySelector() {
+            if (!categoryOptions || categoryOptions.length === 0) {
+                $('#categorySelector').html('<div style="padding: 12px 0; color: #999;">暂无可用类目</div>');
+                return;
+            }
+
+            var html = categoryOptions.map(function(cat) {
+                return `
+                    <label class="category-checkbox" data-category="${escapeHtml(cat.categoryCode)}">
+                        <input type="checkbox" value="${escapeHtml(cat.categoryCode)}" />
+                        <span class="category-icon">${getCategoryIcon(cat.categoryCode)}</span>
+                        <span class="category-name">${escapeHtml(cat.categoryName || cat.categoryCode)}</span>
+                    </label>
+                `;
+            }).join('');
+            $('#categorySelector').html(html);
+        }
+
+        // 加载已启用的类目
+        function loadEnabledCategories() {
+            $.ajax({
+                url: prefix + "/getEnabledCategories",
+                type: "post",
+                data: { companyId: companyId },
+                success: function(result) {
+                    if (result.code === 0) {
+                        enabledCategories = sortCategories(result.data || []);
+                        
+                        // 勾选已启用的类目
+                        enabledCategories.forEach(function(cat) {
+                            $('.category-checkbox[data-category="' + cat.categoryCode + '"]').addClass('checked');
+                            $('.category-checkbox[data-category="' + cat.categoryCode + '"] input').prop('checked', true);
+                            
+                            // 初始化类目的配置类型（从类目表中获取）
+                            if (cat.configType) {
+                                if (!categoryConfigs[cat.categoryCode]) {
+                                    categoryConfigs[cat.categoryCode] = {};
+                                }
+                                categoryConfigs[cat.categoryCode].configType = cat.configType;
+                                categoryConfigs[cat.categoryCode].limitType = cat.limitType;
+                                categoryConfigs[cat.categoryCode] = normalizeCategoryConfig(cat.categoryCode, categoryConfigs[cat.categoryCode]);
+                                categoryConfigs[cat.categoryCode].configured = true;  // 标记为已配置
+                            }
+                        });
+                        
+                        // 先渲染Tab（此时已经有了配置类型信息）
+                        renderCategoryConfigs();
+                        
+                        // 然后异步加载每个类目的详细配置数据
+                        enabledCategories.forEach(function(cat) {
+                            if (cat.categoryCode !== 'transport') {
+                                loadCategoryConfig(cat.categoryCode);
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        // 绑定类目复选框事件
+        function bindCategoryCheckboxEvents() {
+            $('.category-checkbox').off('click').on('click', function(e) {
+                if (e.target.type !== 'checkbox') {
+                    var checkbox = $(this).find('input[type="checkbox"]');
+                    checkbox.prop('checked', !checkbox.prop('checked'));
+                }
+                
+                var category = $(this).data('category');
+                var isChecked = $(this).find('input').prop('checked');
+                
+                    if (isChecked) {
+                        $(this).addClass('checked');
+                        if (!enabledCategories.find(c => c.categoryCode === category)) {
+                            enabledCategories.push({ categoryCode: category, categoryName: resolveCategoryName(category), sortOrder: getCategorySortOrder(category) });
+                            enabledCategories = sortCategories(enabledCategories);
+                            if (category !== 'transport') {
+                                loadCategoryConfig(category);
+                            }
+                            renderCategoryConfigs();
+                        }
+                    } else {
+                        $(this).removeClass('checked');
+                        enabledCategories = enabledCategories.filter(c => c.categoryCode !== category);
+                        enabledCategories = sortCategories(enabledCategories);
+                        delete categoryConfigs[category];
+                        renderCategoryConfigs();
+                    }
+            });
+        }
+
+        // 获取类目名称
+        function resolveCategoryName(code) {
+            var option = categoryOptionMap[code];
+            return option ? option.categoryName : code;
+        }
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 加载类目配置
+        function loadCategoryConfig(category) {
+            $.ajax({
+                url: prefix + "/getConfigStatus",
+                type: "post",
+                data: {
+                    companyId: companyId,
+                    reimbType: "travel",
+                    reimbCategory: category
+                },
+                success: function(result) {
+                    if (result.code === 0 && result.data.configured) {
+                        categoryConfigs[category] = normalizeCategoryConfig(category, result.data);
+                        renderCategoryConfigs();
+                        
+                        // 如果是城市限额，加载城市数据
+                        if (categoryConfigs[category].configType === '2' && categoryConfigs[category].limitType === '2' && result.data.cityLimits) {
+                            loadCityLimits(category, result.data.cityLimits);
+                        }
+                    } else {
+                        // 没有配置，但可能类目表中有配置类型信息
+                        // 先渲染空表单
+                        renderCategoryConfigs();
+                    }
+                }
+            });
+        }
+
+        // 加载城市限额
+        function loadCityLimits(category, cityLimits) {
+            var hasCustomType = false;
+            
+            if (cityLimits && cityLimits.length > 0) {
+                cityLimits.forEach(function(limit) {
+                    if (limit.cityTypeCode === 'other') {
+                        // 加载“其他城市”的限额
+                        $('#otherCityAmount_' + category).val(limit.limitAmount);
+                    } else {
+                        // 加载自定义城市类型
+                        hasCustomType = true;
+                        addCustomCityLimit(category, limit.cityTypeName, limit.cityTypeCode, limit.limitAmount, limit.cities);
+                    }
+                });
+            }
+            
+            // 只有在没有任何城市限额数据时（包括其他城市），才创建一个空的自定义类型
+            if (!hasCustomType && (!cityLimits || cityLimits.length === 0)) {
+                addCustomCityLimit(category, '', '', '', []);
+            }
+        }
+
+        // 渲染类目配置卡片
+        function renderCategoryConfigs() {
+            var tabsHtml = '';
+            var panelsHtml = '';
+            var firstActive = true;
+            var configurableCategories = enabledCategories.filter(function(cat) {
+                return cat.categoryCode !== 'transport';
+            });
+            
+            configurableCategories.forEach(function(cat) {
+                var config = categoryConfigs[cat.categoryCode];
+                var hasConfig = config && config.configured;
+                var statusText = hasConfig ? '已配置' : '未配置';
+                var statusClass = hasConfig ? '' : 'unconfigured';
+                var activeClass = firstActive ? 'active' : '';
+                
+                // 左侧Tab项
+                tabsHtml += `
+                    <div class="category-tab-item ${activeClass}" data-category="${cat.categoryCode}" onclick="switchCategoryTab('${cat.categoryCode}')">
+                        <span class="category-tab-icon">${getCategoryIcon(cat.categoryCode)}</span>
+                        <span class="category-tab-name">${cat.categoryName}</span>
+                    </div>
+                `;
+                
+                // 右侧配置面板
+                panelsHtml += `
+                    <div class="category-config-panel ${activeClass}" id="panel_${cat.categoryCode}">
+                        <div class="panel-header">
+                            <div class="panel-title">
+                                ${getCategoryIcon(cat.categoryCode)} ${cat.categoryName}配置
+                            </div>
+                            <span class="panel-status ${statusClass}">${statusText}</span>
+                        </div>
+                        ${renderConfigForm(cat.categoryCode, config)}
+                    </div>
+                `;
+                
+                firstActive = false;
+            });
+            
+            if (enabledCategories.length === 0) {
+                $('#categoryTabsLeft').html('<div style="text-align: center; padding: 40px 20px; color: #999;">请先在上方勾选启用的类目</div>');
+                $('#categoryTabsRight').html(`
+                    <div style="text-align: center; padding: 100px 20px; color: #999;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">👈</div>
+                        <div style="font-size: 16px;">请先在左侧选择要配置的类目</div>
+                    </div>
+                `);
+            } else if (configurableCategories.length === 0) {
+                $('#categoryTabsLeft').html('<div style="text-align: center; padding: 40px 20px; color: #999;">交通费按票据金额报销，无需配置政策</div>');
+                $('#categoryTabsRight').html(`
+                    <div style="text-align: center; padding: 100px 20px; color: #999;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">✓</div>
+                        <div style="font-size: 16px;">当前启用类目无需配置政策</div>
+                    </div>
+                `);
+            } else {
+                $('#categoryTabsLeft').html(tabsHtml);
+                $('#categoryTabsRight').html(panelsHtml);
+            }
+        }
+
+        // 切换类目Tab
+        function switchCategoryTab(category) {
+            // 先保存当前激活Tab的数据
+            var currentActivePanel = $('.category-config-panel.active');
+            if (currentActivePanel.length > 0) {
+                var currentCategory = currentActivePanel.attr('id').replace('panel_', '');
+                saveCurrentTabData(currentCategory);
+            }
+            
+            // 移除所有Tab的active状态
+            $('.category-tab-item').removeClass('active');
+            $('.category-config-panel').removeClass('active');
+            
+            // 添加当前Tab的active状态
+            $('.category-tab-item[data-category="' + category + '"]').addClass('active');
+            $('#panel_' + category).addClass('active');
+        }
+
+        // 保存当前Tab的表单数据到categoryConfigs
+        function saveCurrentTabData(category) {
+            if (!categoryConfigs[category]) {
+                categoryConfigs[category] = {};
+            }
+            
+            var config = categoryConfigs[category];
+            
+            // 如果已经选择了配置类型，保存对应的值
+            if (config.configType === '1') {
+                // 补助类型
+                var amount = $('input[name="amount_' + category + '"]').val();
+                if (amount) {
+                    config.amount = amount;
+                }
+            } else if (config.configType === '2') {
+                // 限额类型
+                if (config.limitType === '1') {
+                    // 统一限额
+                    var unifiedLimit = $('input[name="unifiedLimit_' + category + '"]').val();
+                    if (unifiedLimit) {
+                        config.unifiedLimit = unifiedLimit;
+                    }
+                } else if (config.limitType === '2') {
+                    // 城市限额 - 保存其他城市的金额
+                    var otherAmount = $('#otherCityAmount_' + category).val();
+                    if (otherAmount) {
+                        config.otherCityAmount = otherAmount;
+                    }
+                }
+            }
+        }
+
+        // 获取类目图标
+        function getCategoryIcon(code) {
+            var icons = {
+                'transport': '🚗',
+                'accommodation': '🏨',
+                'dining': '💰',
+                'local_transport': '🚌',
+                'no_sleeper_subsidy': '🛏️',
+                'other': '📦'
+            };
+            return icons[code] || '📋';
+        }
+
+        function supportsCityLimit(category) {
+            return ['transport', 'accommodation'].indexOf(category) > -1;
+        }
+
+        function supportsLimitConfig(category) {
+            return ['transport', 'accommodation', 'local_transport', 'no_sleeper_subsidy', 'other'].indexOf(category) > -1;
+        }
+
+        function normalizeCategoryConfig(category, config) {
+            if (!config) {
+                return config;
+            }
+
+            if (!supportsLimitConfig(category) && config.configType === '2') {
+                config.configType = '1';
+                config.limitType = '1';
+            }
+
+            if (!supportsCityLimit(category) && config.limitType === '2') {
+                config.limitType = '1';
+            }
+
+            return config;
+        }
+
+        // 渲染配置表单
+        function renderConfigForm(category, config) {
+            var configType = config ? config.configType : '';
+            var allowCityLimit = supportsCityLimit(category);
+            var allowLimitConfig = supportsLimitConfig(category);
+            var limitType = config ? config.limitType : '1';
+            if (!allowCityLimit && limitType === '2') {
+                limitType = '1';
+            }
+            if (!allowLimitConfig && configType === '2') {
+                configType = '1';
+            }
+            
+            var html = `
+                <div class="config-type-selector">
+                    <div class="config-type-option ${configType === '1' ? 'active' : ''}" 
+                         data-type="1" 
+                         onclick="selectConfigType('${category}', '1')">
+                        <div class="config-type-icon">💰</div>
+                        <div class="config-type-name">补助</div>
+                        <div class="config-type-desc">固定金额补助</div>
+                    </div>
+                    ${allowLimitConfig ? `
+                    <div class="config-type-option ${configType === '2' ? 'active' : ''}" 
+                         data-type="2" 
+                         onclick="selectConfigType('${category}', '2')">
+                        <div class="config-type-icon">📊</div>
+                        <div class="config-type-name">报销限额</div>
+                        <div class="config-type-desc">设置报销上限</div>
+                    </div>
+                    ` : ''}
+                </div>
+
+                <!-- 补助配置 -->
+                <div class="config-detail ${configType === '1' ? 'active' : ''}" id="subsidy_${category}">
+                    <div class="form-group">
+                        <label class="form-label">补助金额（元）</label>
+                        <input type="number" class="form-input" name="amount_${category}" 
+                               value="${config && config.amount ? config.amount : ''}" 
+                               placeholder="请输入补助金额" step="0.01" />
+                    </div>
+                </div>
+
+                <!-- 限额配置 -->
+                <div class="config-detail ${configType === '2' ? 'active' : ''}" id="limit_${category}">
+                    <div class="limit-type-selector">
+                        <div class="limit-type-option ${limitType === '1' ? 'active' : ''}" 
+                             onclick="selectLimitType('${category}', '1')">
+                            <div class="limit-type-name">统一限额</div>
+                        </div>
+                        ${allowCityLimit ? `
+                        <div class="limit-type-option ${limitType === '2' ? 'active' : ''}" 
+                             onclick="selectLimitType('${category}', '2')">
+                            <div class="limit-type-name">城市限额</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                    
+                    <!-- 统一限额 -->
+                    <div class="unified-limit-config ${limitType === '1' ? 'active' : ''}" id="unified_${category}">
+                        <div class="form-group">
+                            <label class="form-label">统一限额金额（元）</label>
+                            <input type="number" class="form-input" name="unifiedLimit_${category}" 
+                                   value="${config && config.unifiedLimit ? config.unifiedLimit : ''}" 
+                                   placeholder="请输入统一限额" step="0.01" />
+                        </div>
+                    </div>
+                    
+                    <!-- 城市限额 -->
+                    <div class="city-limit-config ${limitType === '2' ? 'active' : ''}" id="cityLimit_${category}">
+                        <button type="button" class="btn-add-city" onclick="addCustomCityLimit('${category}')">+ 添加自定义城市类型</button>
+                        <div class="city-limit-list" id="cityLimitList_${category}"></div>
+                        
+                        <!-- 其他城市（固定项） -->
+                        <div class="city-limit-item" data-index="other" style="background: #f0f9ff; border-color: #1890ff;">
+                            <div class="city-limit-header">
+                                <span class="city-limit-title">其他城市 <span style="font-size: 12px; color: #999; font-weight: normal;">（固定项）</span></span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">限额金额（元）</label>
+                                <input type="number" class="form-input city-limit-amount" id="otherCityAmount_${category}" 
+                                       placeholder="请输入其他城市的限额" step="0.01" />
+                            </div>
+                            <input type="hidden" class="city-type-name" value="其他城市" />
+                            <input type="hidden" class="city-type-code" value="other" />
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return html;
+        }
+
+        // 选择配置类型
+        function selectConfigType(category, type) {
+            if (type === '2' && !supportsLimitConfig(category)) {
+                type = '1';
+            }
+
+            var panel = $('#panel_' + category);
+            panel.find('.config-type-option').removeClass('active');
+            panel.find('.config-type-option[data-type="' + type + '"]').addClass('active');
+            
+            panel.find('.config-detail').removeClass('active');
+            panel.find('#' + (type === '1' ? 'subsidy_' : 'limit_') + category).addClass('active');
+            
+            // 保存配置类型到临时数据
+            if (!categoryConfigs[category]) {
+                categoryConfigs[category] = {};
+            }
+            categoryConfigs[category].configType = type;
+            if (type === '2' && !supportsCityLimit(category)) {
+                categoryConfigs[category].limitType = '1';
+            }
+            categoryConfigs[category].configured = true;  // 标记为已配置
+        }
+
+        // 选择限额类型
+        function selectLimitType(category, type) {
+            if (type === '2' && !supportsCityLimit(category)) {
+                type = '1';
+            }
+
+            var panel = $('#panel_' + category);
+            panel.find('.limit-type-option').removeClass('active');
+            panel.find('.limit-type-option').eq(type === '1' ? 0 : 1).addClass('active');
+            
+            panel.find('.unified-limit-config, .city-limit-config').removeClass('active');
+            panel.find('#' + (type === '1' ? 'unified_' : 'cityLimit_') + category).addClass('active');
+            
+            // 保存限额类型到临时数据
+            if (!categoryConfigs[category]) {
+                categoryConfigs[category] = {};
+            }
+            categoryConfigs[category].limitType = type;
+            categoryConfigs[category].configured = true;  // 标记为已配置
+            
+            // 如果选择城市限额，且还没有任何城市类型，创建一个空的自定义类型
+            if (type === '2') {
+                setTimeout(function() {
+                    var cityList = $('#cityLimitList_' + category);
+                    if (cityList && cityList.children().length === 0) {
+                        addCustomCityLimit(category, '', '', '', []);
+                    }
+                }, 100);
+            }
+        }
+
+        // 城市类型计数器（每个类目独立）
+        var cityTypeCounters = {};
+
+        // 添加自定义城市类型
+        function addCustomCityLimit(category, name, code, amount, cities) {
+            if (!cityTypeCounters[category]) {
+                cityTypeCounters[category] = 0;
+            }
+            
+            var index = 'custom_' + (cityTypeCounters[category]++);
+            var listId = 'cityLimitList_' + category;
+            
+            var html = `
+                <div class="city-limit-item" data-index="${index}">
+                    <div class="city-limit-header">
+                        <span class="city-limit-title">自定义城市类型</span>
+                        <button type="button" class="btn-remove-city" onclick="removeCityLimit('${category}', '${index}')">删除</button>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">类型名称</label>
+                        <input type="text" class="form-input city-type-name-input" id="cityTypeName_${index}" 
+                               value="${name || ''}" placeholder="请输入类型名称（如：一线城市）" 
+                               onchange="updateCityTypeCode('${index}', this.value)" />
+                        <input type="hidden" class="city-type-code" id="cityTypeCode_${index}" value="${code || ''}" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">限额金额（元）</label>
+                        <input type="number" class="form-input city-limit-amount" value="${amount || ''}" 
+                               placeholder="请输入限额" step="0.01" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">选择城市</label>
+                        <button type="button" class="btn-select-city" onclick="openCitySelector('${category}', '${index}')">选择城市</button>
+                        <div class="city-tags" id="cityTags_${index}"></div>
+                    </div>
+                    <input type="hidden" class="city-data" id="cityData_${index}" />
+                </div>
+            `;
+            
+            $('#' + listId).append(html);
+            
+            // 设置初始城市数据
+            var cityDataInput = document.getElementById('cityData_' + index);
+            if (cityDataInput) {
+                cityDataInput.value = JSON.stringify(cities || []);
+            }
+            
+            // 如果有城市数据，渲染标签
+            if (cities && cities.length > 0) {
+                renderCityTags(index, cities);
+            }
+        }
+
+        // 删除城市类型
+        function removeCityLimit(category, index) {
+            $('#panel_' + category + ' .city-limit-item[data-index="' + index + '"]').remove();
+        }
+
+        // 更新城市类型code
+        function updateCityTypeCode(index, name) {
+            var codeInput = document.getElementById('cityTypeCode_' + index);
+            if (codeInput && name && !codeInput.value) {
+                codeInput.value = generateCityTypeCode(name);
+            }
+        }
+
+        // 生成城市类型code
+        function generateCityTypeCode(name) {
+            if (!name) return '';
+            var code = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (!code) {
+                code = 'type_' + Date.now();
+            }
+            return code;
+        }
+
+        // 渲染城市标签
+        function renderCityTags(index, cities) {
+            var tagsHtml = '';
+            cities.forEach(function(city) {
+                tagsHtml += `
+                    <span class="city-tag" data-city-code="${city.cityCode}">
+                        ${city.cityName}
+                        <span class="city-tag-remove" onclick="removeCityTag('${index}', '${city.cityCode}')">×</span>
+                    </span>
+                `;
+            });
+            $('#cityTags_' + index).html(tagsHtml);
+        }
+
+        // 移除城市标签
+        function removeCityTag(index, cityCode) {
+            $('#cityTags_' + index + ' .city-tag[data-city-code="' + cityCode + '"]').remove();
+            
+            // 更新隐藏的城市数据
+            var cityDataInput = document.getElementById('cityData_' + index);
+            if (cityDataInput) {
+                var cities = JSON.parse(cityDataInput.value || '[]');
+                cities = cities.filter(c => c.cityCode !== cityCode);
+                cityDataInput.value = JSON.stringify(cities);
+            }
+        }
+
+        // 打开城市选择器
+        function openCitySelector(category, index) {
+            $.ajax({
+                url: ctx + "chengyun/city/cityLevel2List",
+                type: "get",
+                success: function(result) {
+                    if (result.code === 0 && result.data) {
+                        showCitySelector(result.data, category, index);
+                    } else {
+                        $.modal.msgError("获取城市列表失败");
+                    }
+                },
+                error: function() {
+                    $.modal.msgError("获取城市列表失败，请重试");
+                }
+            });
+        }
+
+        // 显示城市选择弹窗
+        function showCitySelector(cities, category, index) {
+            // 获取已选择的城市
+            var cityDataInput = document.getElementById('cityData_' + index);
+            var selectedCities = cityDataInput ? JSON.parse(cityDataInput.value || '[]') : [];
+            var selectedCodes = selectedCities.map(function(c) { return c.cityCode; });
+            
+            // 构建HTML，使用唯一的ID避免冲突
+            var containerId = 'citySelector_' + category + '_' + index;
+            var searchId = 'citySearch_' + category + '_' + index;
+            var listId = 'cityList_' + category + '_' + index;
+            
+            var html = '<div style="padding: 20px;">';
+            html += '<div style="margin-bottom: 15px;">';
+            html += '<input type="text" id="' + searchId + '" placeholder="搜索城市名称或编码" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" />';
+            html += '</div>';
+            html += '<div id="' + listId + '" style="max-height: 400px; overflow-y: auto;">';
+            
+            cities.forEach(function(city) {
+                var cityCode = city.cityCode || city.dictValue;
+                var cityName = city.cityShortName || city.cityName || city.dictLabel;
+                var isChecked = selectedCodes.indexOf(cityCode) !== -1 ? 'checked' : '';
+                var bgColor = isChecked ? '#e6f7ff' : '#f9f9f9';
+                var itemId = 'cityItem_' + category + '_' + index + '_' + cityCode;
+                html += '<label id="' + itemId + '" style="display: block; padding: 8px; margin: 5px 0; background: ' + bgColor + '; border-radius: 4px; cursor: pointer;" class="city-checkbox-item" data-city-code="' + cityCode + '" data-city-name="' + cityName + '">';
+                html += '<input type="checkbox" value="' + cityCode + '" ' + isChecked + ' style="margin-right: 8px;" />';
+                html += cityName + ' (' + cityCode + ')';
+                html += '</label>';
+            });
+            
+            html += '</div>';
+            html += '<div style="margin-top: 15px; text-align: right;">';
+            html += '<button type="button" class="btn btn-primary" onclick="confirmCitySelection(\'' + category + '\', \'' + index + '\')">确定</button>';
+            html += ' <button type="button" class="btn btn-default" onclick="cancelCitySelection()">取消</button>';
+            html += '</div>';
+            html += '</div>';
+            
+            layer.open({
+                type: 1,
+                title: '选择城市',
+                area: ['600px', '600px'],
+                content: html,
+                success: function(layero, layerIndex) {
+                    // 保存当前弹窗的索引，用于取消时关闭
+                    window.currentCityLayerIndex = layerIndex;
+                    
+                    // 绑定搜索事件，使用唯一的ID
+                    $('#' + searchId).on('input', function() {
+                        var keyword = $(this).val().toLowerCase();
+                        $('#' + listId + ' .city-checkbox-item').each(function() {
+                            var cityName = $(this).data('city-name').toLowerCase();
+                            var cityCode = $(this).data('city-code').toLowerCase();
+                            if (cityName.indexOf(keyword) !== -1 || cityCode.indexOf(keyword) !== -1) {
+                                $(this).show();
+                            } else {
+                                $(this).hide();
+                            }
+                        });
+                    });
+                }
+            });
+        }
+
+        // 取消城市选择
+        function cancelCitySelection() {
+            if (window.currentCityLayerIndex) {
+                layer.close(window.currentCityLayerIndex);
+                window.currentCityLayerIndex = null;
+            }
+        }
+
+        // 确认城市选择
+        function confirmCitySelection(category, index) {
+            var selectedCities = [];
+            
+            // 使用唯一的listId来获取当前弹窗中的选中项
+            var listId = 'cityList_' + category + '_' + index;
+            $('#' + listId + ' input[type="checkbox"]:checked').each(function() {
+                var item = $(this).parent();
+                selectedCities.push({
+                    cityCode: item.data('city-code'),
+                    cityName: item.data('city-name')
+                });
+            });
+            
+            // 更新隐藏的城市数据
+            var cityDataInput = document.getElementById('cityData_' + index);
+            if (cityDataInput) {
+                cityDataInput.value = JSON.stringify(selectedCities);
+            }
+            
+            // 渲染城市标签
+            renderCityTags(index, selectedCities);
+            
+            // 关闭弹窗
+            if (window.currentCityLayerIndex) {
+                layer.close(window.currentCityLayerIndex);
+                window.currentCityLayerIndex = null;
+            }
+        }
+
+        // 保存所有配置
+        function saveAllConfig() {
+            if (enabledCategories.length === 0) {
+                $.modal.msgWarning("请至少选择一个报销类目");
+                return;
+            }
+            
+            // 保存类目启用状态
+            saveEnabledCategories(function() {
+                // 保存各类目配置
+                saveCategoryConfigs();
+            });
+        }
+
+        // 保存类目启用状态
+        function saveEnabledCategories(callback) {
+            var categories = enabledCategories.map(function(cat) {
+                return {
+                    categoryCode: cat.categoryCode,
+                    categoryName: cat.categoryName,
+                    enabled: '1'
+                };
+            });
+            
+            $.ajax({
+                url: prefix + "/saveEnabledCategories",
+                type: "post",
+                contentType: "application/json",
+                data: JSON.stringify({
+                    companyId: companyId,
+                    reimbType: "travel",  // 添加报销类型
+                    categories: categories
+                }),
+                success: function(result) {
+                    if (result.code === 0) {
+                        callback();
+                    } else {
+                        $.modal.msgError("保存类目失败：" + result.msg);
+                    }
+                },
+                error: function() {
+                    $.modal.msgError("保存类目失败，请重试");
+                }
+            });
+        }
+
+        // 保存各类目配置
+        function saveCategoryConfigs() {
+            // 先保存当前激活Tab的数据
+            var currentActivePanel = $('.category-config-panel.active');
+            if (currentActivePanel.length > 0) {
+                var currentCategory = currentActivePanel.attr('id').replace('panel_', '');
+                saveCurrentTabData(currentCategory);
+            }
+            
+            var promises = [];
+            
+            enabledCategories.forEach(function(cat) {
+                if (cat.categoryCode === 'transport') {
+                    return;
+                }
+
+                var config = categoryConfigs[cat.categoryCode];
+                if (config && config.configType) {
+                    var formData = {
+                        companyId: companyId,
+                        reimbType: "travel",
+                        reimbCategory: cat.categoryCode,
+                        configType: config.configType
+                    };
+                    
+                    if (config.configType === '1') {
+                        // 补助类型
+                        formData.amount = $('input[name="amount_' + cat.categoryCode + '"]').val();
+                    } else if (config.configType === '2') {
+                        // 限额类型
+                        var limitType = config.limitType || '1';
+                        if (!supportsCityLimit(cat.categoryCode) && limitType === '2') {
+                            limitType = '1';
+                        }
+                        formData.limitType = limitType;
+                        
+                        if (limitType === '1') {
+                            // 统一限额
+                            formData.unifiedLimit = $('input[name="unifiedLimit_' + cat.categoryCode + '"]').val();
+                        } else if (limitType === '2') {
+                            // 城市限额
+                            formData.cityLimits = collectCityLimits(cat.categoryCode);
+                        }
+                    }
+                    
+                    promises.push($.ajax({
+                        url: prefix + "/save",
+                        type: "post",
+                        contentType: "application/json",
+                        data: JSON.stringify(formData)
+                    }));
+                }
+            });
+            
+            Promise.all(promises).then(function(results) {
+                var allSuccess = results.every(function(r) { return r.code === 0; });
+                if (allSuccess) {
+                    $.modal.msgSuccess("保存成功");
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    $.modal.msgError("部分配置保存失败");
+                }
+            }).catch(function() {
+                $.modal.msgError("保存失败，请重试");
+            });
+        }
+
+        // 收集城市限额数据
+        function collectCityLimits(category) {
+            var cityLimits = [];
+            var panel = $('#panel_' + category);
+            
+            // 收集自定义城市类型
+            panel.find('.city-limit-item[data-index^="custom_"]').each(function() {
+                var index = $(this).data('index');
+                var typeName = $('#cityTypeName_' + index).val();
+                var typeCode = $('#cityTypeCode_' + index).val();
+                var amount = $(this).find('.city-limit-amount').val();
+                var citiesData = $('#cityData_' + index).val();
+                
+                // 安全地解析城市数据
+                var cities = [];
+                if (citiesData && citiesData.trim() !== '') {
+                    try {
+                        cities = JSON.parse(citiesData);
+                    } catch(e) {
+                        console.error('解析城市数据失败:', e);
+                        cities = [];
+                    }
+                }
+                
+                if (typeName && typeCode) {
+                    cityLimits.push({
+                        cityTypeName: typeName,
+                        cityTypeCode: typeCode,
+                        limitAmount: amount ? parseFloat(amount) : null,
+                        cities: cities
+                    });
+                }
+            });
+            
+            // 添加“其他城市”
+            var otherAmount = $('#otherCityAmount_' + category).val();
+            if (otherAmount) {
+                cityLimits.push({
+                    cityTypeName: '其他城市',
+                    cityTypeCode: 'other',
+                    limitAmount: parseFloat(otherAmount),
+                    cities: []
+                });
+            }
+            
+            return cityLimits;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyReimbApplicationMapper">
+    
+    <resultMap type="CyReimbApplication" id="CyReimbApplicationResult">
+        <result property="id"    column="id"    />
+        <result property="applicationNo"    column="application_no"    />
+        <result property="companyId"    column="company_id"    />
+        <result property="companyName"    column="company_name"    />
+        <result property="employeeId"    column="employee_id"    />
+        <result property="employeeName"    column="employee_name"    />
+        <result property="title"    column="title"    />
+        <result property="reimbType"    column="reimb_type"    />
+        <result property="departureCity"    column="departure_city"    />
+        <result property="destinationCity"    column="destination_city"    />
+        <result property="startDate"    column="start_date"    />
+        <result property="endDate"    column="end_date"    />
+        <result property="days"    column="days"    />
+        <result property="reason"    column="reason"    />
+        <result property="projectName"    column="project_name"    />
+        <result property="projectCode"    column="project_code"    />
+        <result property="bankAccountName"    column="bank_account_name"    />
+        <result property="bankName"    column="bank_name"    />
+        <result property="paySysBankCode"    column="pay_sys_bank_code"    />
+        <result property="bankCardNo"    column="bank_card_no"    />
+        <result property="loanAmount"    column="loan_amount"    />
+        <result property="receiptTotalAmount"    column="receipt_total_amount"    />
+        <result property="reimburseAmount"    column="reimburse_amount"    />
+        <result property="subsidyAmount"    column="subsidy_amount"    />
+        <result property="totalAmount"    column="total_amount"    />
+        <result property="validationStatus"    column="validation_status"    />
+        <result property="reimburseValidationStatus"    column="reimburse_validation_status"    />
+        <result property="subsidyValidationStatus"    column="subsidy_validation_status"    />
+        <result property="maxReimburseAmount"    column="max_reimburse_amount"    />
+        <result property="maxSubsidyAmount"    column="max_subsidy_amount"    />
+        <result property="validationDetail"    column="validation_detail"    />
+        <result property="hasUnverifiedReceipt"    column="has_unverified_receipt"    />
+        <result property="needMailReceipt"    column="need_mail_receipt"    />
+        <result property="unverifiedReceiptIds"    column="unverified_receipt_ids"    />
+        <result property="dataSource"    column="data_source"    />
+        <result property="settlementId"    column="settlement_id"    />
+        <result property="status"    column="status"    />
+        <result property="submitTime"    column="submit_time"    />
+        <result property="approveTime"    column="approve_time"    />
+        <result property="approverId"    column="approver_id"    />
+        <result property="approveRemark"    column="approve_remark"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="delFlag"    column="del_flag"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectCyReimbApplicationVo">
+        select id, application_no, company_id, company_name, employee_id, employee_name, title, reimb_type, departure_city, destination_city, 
+               start_date, end_date, days, reason, project_name, project_code, bank_account_name, bank_name, pay_sys_bank_code, bank_card_no, loan_amount,
+               receipt_total_amount, reimburse_amount, subsidy_amount, total_amount,
+               validation_status, reimburse_validation_status, subsidy_validation_status, 
+               max_reimburse_amount, max_subsidy_amount, validation_detail,
+               has_unverified_receipt, need_mail_receipt, unverified_receipt_ids,
+               data_source, settlement_id, status, submit_time, approve_time, approver_id, approve_remark,
+               create_by, create_time, update_by, update_time, del_flag, remark
+        from t_cy_reimb_application
+    </sql>
+
+    <select id="selectCyReimbApplicationList" parameterType="CyReimbApplication" resultMap="CyReimbApplicationResult">
+        <include refid="selectCyReimbApplicationVo"/>
+        where del_flag = '0'
+        <if test="applicationNo != null and applicationNo != ''">
+            AND application_no like concat('%', #{applicationNo}, '%')
+        </if>
+        <if test="employeeName != null and employeeName != ''">
+            AND employee_name like concat('%', #{employeeName}, '%')
+        </if>
+        <if test="companyName != null and companyName != ''">
+            AND company_name like concat('%', #{companyName}, '%')
+        </if>
+        <if test="companyId != null and companyId != ''">
+            AND company_id = #{companyId}
+        </if>
+        <if test="employeeId != null and employeeId != ''">
+            AND employee_id = #{employeeId}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="reimbType != null and reimbType != ''">
+            AND reimb_type = #{reimbType}
+        </if>
+        <if test="validationStatus != null and validationStatus != ''">
+            AND validation_status = #{validationStatus}
+        </if>
+        <if test="dataSource != null and dataSource != ''">
+            AND data_source = #{dataSource}
+        </if>
+        <if test="params.excludeDataSource != null and params.excludeDataSource != ''">
+            AND (data_source IS NULL OR data_source != #{params.excludeDataSource})
+        </if>
+        <if test="params.abnormal != null and params.abnormal != ''">
+            AND status not in ('draft', 'cancelled', 'finished')
+            AND (
+                validation_status = 'over'
+                OR reimburse_validation_status = 'over'
+                OR subsidy_validation_status = 'over'
+                OR has_unverified_receipt = '1'
+                OR exists (
+                    select 1
+                    from t_cy_reimb_category_detail d
+                    inner join t_cy_receipt_info r
+                       on (case when json_valid(d.receipt_ids) then json_contains(d.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+                    where d.application_id = t_cy_reimb_application.id
+                      and r.status = '0'
+                      and r.verify_status in ('0', '2')
+                )
+                OR exists (
+                    select 1
+                    from t_cy_reimb_trip_info t
+                    inner join t_cy_receipt_info r
+                       on ((case when json_valid(t.receipt_ids) then json_contains(t.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+                           or t.receipt_id = r.id)
+                    where t.application_id = t_cy_reimb_application.id
+                      and t.status = '0'
+                      and r.status = '0'
+                      and r.verify_status in ('0', '2')
+                )
+                OR exists (
+                    select 1
+                    from t_cy_reimb_lodging_info l
+                    inner join t_cy_receipt_info r
+                       on (case when json_valid(l.receipt_ids) then json_contains(l.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+                    where l.application_id = t_cy_reimb_application.id
+                      and l.status = '0'
+                      and r.status = '0'
+                      and r.verify_status in ('0', '2')
+                )
+            )
+        </if>
+        order by create_time desc
+    </select>
+    
+    <select id="selectCyReimbApplicationById" parameterType="String" resultMap="CyReimbApplicationResult">
+        <include refid="selectCyReimbApplicationVo"/>
+        where id = #{id}
+    </select>
+    
+    <select id="selectCyReimbApplicationByNo" parameterType="String" resultMap="CyReimbApplicationResult">
+        <include refid="selectCyReimbApplicationVo"/>
+        where application_no = #{applicationNo}
+    </select>
+        
+    <insert id="insertCyReimbApplication" parameterType="CyReimbApplication">
+        insert into t_cy_reimb_application
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="applicationNo != null and applicationNo != ''">application_no,</if>
+            <if test="companyId != null and companyId != ''">company_id,</if>
+            <if test="companyName != null">company_name,</if>
+            <if test="employeeId != null and employeeId != ''">employee_id,</if>
+            <if test="employeeName != null">employee_name,</if>
+            <if test="title != null">title,</if>
+            <if test="reimbType != null and reimbType != ''">reimb_type,</if>
+            <if test="departureCity != null">departure_city,</if>
+            <if test="destinationCity != null">destination_city,</if>
+            <if test="startDate != null">start_date,</if>
+            <if test="endDate != null">end_date,</if>
+            <if test="days != null">days,</if>
+            <if test="reason != null">reason,</if>
+            <if test="projectName != null">project_name,</if>
+            <if test="projectCode != null">project_code,</if>
+            <if test="bankAccountName != null">bank_account_name,</if>
+            <if test="bankName != null">bank_name,</if>
+            <if test="paySysBankCode != null">pay_sys_bank_code,</if>
+            <if test="bankCardNo != null">bank_card_no,</if>
+            <if test="loanAmount != null">loan_amount,</if>
+            <if test="receiptTotalAmount != null">receipt_total_amount,</if>
+            <if test="reimburseAmount != null">reimburse_amount,</if>
+            <if test="subsidyAmount != null">subsidy_amount,</if>
+            <if test="totalAmount != null">total_amount,</if>
+            <if test="validationStatus != null">validation_status,</if>
+            <if test="reimburseValidationStatus != null">reimburse_validation_status,</if>
+            <if test="subsidyValidationStatus != null">subsidy_validation_status,</if>
+            <if test="maxReimburseAmount != null">max_reimburse_amount,</if>
+            <if test="maxSubsidyAmount != null">max_subsidy_amount,</if>
+            <if test="validationDetail != null">validation_detail,</if>
+            <if test="hasUnverifiedReceipt != null">has_unverified_receipt,</if>
+            <if test="needMailReceipt != null">need_mail_receipt,</if>
+            <if test="unverifiedReceiptIds != null">unverified_receipt_ids,</if>
+            <if test="dataSource != null">data_source,</if>
+            <if test="settlementId != null">settlement_id,</if>
+            <if test="status != null">status,</if>
+            <if test="submitTime != null">submit_time,</if>
+            <if test="approveTime != null">approve_time,</if>
+            <if test="approverId != null">approver_id,</if>
+            <if test="approveRemark != null">approve_remark,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="applicationNo != null and applicationNo != ''">#{applicationNo},</if>
+            <if test="companyId != null and companyId != ''">#{companyId},</if>
+            <if test="companyName != null">#{companyName},</if>
+            <if test="employeeId != null and employeeId != ''">#{employeeId},</if>
+            <if test="employeeName != null">#{employeeName},</if>
+            <if test="title != null">#{title},</if>
+            <if test="reimbType != null and reimbType != ''">#{reimbType},</if>
+            <if test="departureCity != null">#{departureCity},</if>
+            <if test="destinationCity != null">#{destinationCity},</if>
+            <if test="startDate != null">#{startDate},</if>
+            <if test="endDate != null">#{endDate},</if>
+            <if test="days != null">#{days},</if>
+            <if test="reason != null">#{reason},</if>
+            <if test="projectName != null">#{projectName},</if>
+            <if test="projectCode != null">#{projectCode},</if>
+            <if test="bankAccountName != null">#{bankAccountName},</if>
+            <if test="bankName != null">#{bankName},</if>
+            <if test="paySysBankCode != null">#{paySysBankCode},</if>
+            <if test="bankCardNo != null">#{bankCardNo},</if>
+            <if test="loanAmount != null">#{loanAmount},</if>
+            <if test="receiptTotalAmount != null">#{receiptTotalAmount},</if>
+            <if test="reimburseAmount != null">#{reimburseAmount},</if>
+            <if test="subsidyAmount != null">#{subsidyAmount},</if>
+            <if test="totalAmount != null">#{totalAmount},</if>
+            <if test="validationStatus != null">#{validationStatus},</if>
+            <if test="reimburseValidationStatus != null">#{reimburseValidationStatus},</if>
+            <if test="subsidyValidationStatus != null">#{subsidyValidationStatus},</if>
+            <if test="maxReimburseAmount != null">#{maxReimburseAmount},</if>
+            <if test="maxSubsidyAmount != null">#{maxSubsidyAmount},</if>
+            <if test="validationDetail != null">#{validationDetail},</if>
+            <if test="hasUnverifiedReceipt != null">#{hasUnverifiedReceipt},</if>
+            <if test="needMailReceipt != null">#{needMailReceipt},</if>
+            <if test="unverifiedReceiptIds != null">#{unverifiedReceiptIds},</if>
+            <if test="dataSource != null">#{dataSource},</if>
+            <if test="settlementId != null">#{settlementId},</if>
+            <if test="status != null">#{status},</if>
+            <if test="submitTime != null">#{submitTime},</if>
+            <if test="approveTime != null">#{approveTime},</if>
+            <if test="approverId != null">#{approverId},</if>
+            <if test="approveRemark != null">#{approveRemark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateCyReimbApplication" parameterType="CyReimbApplication">
+        update t_cy_reimb_application
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="reimbType != null and reimbType != ''">reimb_type = #{reimbType},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="companyName != null">company_name = #{companyName},</if>
+            <if test="employeeName != null">employee_name = #{employeeName},</if>
+            <if test="departureCity != null">departure_city = #{departureCity},</if>
+            <if test="destinationCity != null">destination_city = #{destinationCity},</if>
+            <if test="startDate != null">start_date = #{startDate},</if>
+            <if test="endDate != null">end_date = #{endDate},</if>
+            <if test="days != null">days = #{days},</if>
+            <if test="reason != null">reason = #{reason},</if>
+            <if test="projectName != null">project_name = #{projectName},</if>
+            <if test="projectCode != null">project_code = #{projectCode},</if>
+            <if test="bankAccountName != null">bank_account_name = #{bankAccountName},</if>
+            <if test="bankName != null">bank_name = #{bankName},</if>
+            <if test="paySysBankCode != null">pay_sys_bank_code = #{paySysBankCode},</if>
+            <if test="bankCardNo != null">bank_card_no = #{bankCardNo},</if>
+            <if test="loanAmount != null">loan_amount = #{loanAmount},</if>
+            <if test="receiptTotalAmount != null">receipt_total_amount = #{receiptTotalAmount},</if>
+            <if test="reimburseAmount != null">reimburse_amount = #{reimburseAmount},</if>
+            <if test="subsidyAmount != null">subsidy_amount = #{subsidyAmount},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="validationStatus != null">validation_status = #{validationStatus},</if>
+            <if test="reimburseValidationStatus != null">reimburse_validation_status = #{reimburseValidationStatus},</if>
+            <if test="subsidyValidationStatus != null">subsidy_validation_status = #{subsidyValidationStatus},</if>
+            <if test="maxReimburseAmount != null">max_reimburse_amount = #{maxReimburseAmount},</if>
+            <if test="maxSubsidyAmount != null">max_subsidy_amount = #{maxSubsidyAmount},</if>
+            <if test="validationDetail != null">validation_detail = #{validationDetail},</if>
+            <if test="hasUnverifiedReceipt != null">has_unverified_receipt = #{hasUnverifiedReceipt},</if>
+            <if test="needMailReceipt != null">need_mail_receipt = #{needMailReceipt},</if>
+            <if test="unverifiedReceiptIds != null">unverified_receipt_ids = #{unverifiedReceiptIds},</if>
+            <if test="dataSource != null">data_source = #{dataSource},</if>
+            <if test="settlementId != null">settlement_id = #{settlementId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="submitTime != null">submit_time = #{submitTime},</if>
+            <if test="approveTime != null">approve_time = #{approveTime},</if>
+            <if test="approverId != null">approver_id = #{approverId},</if>
+            <if test="approveRemark != null">approve_remark = #{approveRemark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCyReimbApplicationById" parameterType="String">
+        update t_cy_reimb_application set del_flag = '2' where id = #{id}
+    </delete>
+
+    <delete id="deleteCyReimbApplicationByIds" parameterType="String">
+        update t_cy_reimb_application set del_flag = '2' where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    
+    <select id="countTodayApplications" parameterType="String" resultType="int">
+        select count(*) from t_cy_reimb_application
+        where del_flag = '0'
+        and DATE_FORMAT(create_time, '%Y%m%d') = #{dateStr}
+    </select>
+</mapper>

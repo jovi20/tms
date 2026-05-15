@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业客户端登录</title>
+    <style>
+        :root {
+            --ink: #1f2433;
+            --paper: #f7f8ff;
+            --paper-deep: #e8ebff;
+            --night: #232946;
+            --night-soft: #303756;
+            --gold: #667eea;
+            --gold-light: #aab8ff;
+            --seal: #764ba2;
+            --mist: rgba(247, 248, 255, 0.78);
+            --line: rgba(102, 126, 234, 0.28);
+            --shadow: 0 28px 76px rgba(41, 50, 93, 0.24);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: var(--paper);
+            font-family: "Noto Serif CJK SC", "Songti SC", STSong, serif;
+            background:
+                radial-gradient(circle at 18% 16%, rgba(102, 126, 234, 0.24), transparent 26%),
+                radial-gradient(circle at 82% 18%, rgba(118, 75, 162, 0.18), transparent 25%),
+                linear-gradient(135deg, #eef2ff 0%, #f7f8ff 48%, #ece7f7 100%);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(102, 126, 234, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(102, 126, 234, 0.06) 1px, transparent 1px);
+            background-size: 42px 42px;
+            mask-image: radial-gradient(circle at center, black 35%, transparent 78%);
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.12;
+            background-image: radial-gradient(rgba(35, 41, 70, 0.32) 0.6px, transparent 0.6px);
+            background-size: 4px 4px;
+        }
+
+        .shell {
+            width: min(1180px, calc(100vw - 42px));
+            min-height: 100vh;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.08fr 0.92fr;
+            align-items: center;
+            gap: 52px;
+            padding: 58px 0;
+            position: relative;
+        }
+
+        .hero {
+            position: relative;
+            min-height: 620px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            width: fit-content;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 13px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--gold-light);
+            background: rgba(255, 255, 255, 0.62);
+            letter-spacing: 0.18em;
+            font-size: 12px;
+            animation: floatIn 0.7s ease both;
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--seal);
+            box-shadow: 0 0 18px rgba(118, 75, 162, 0.36);
+        }
+
+        .hero-title {
+            margin-top: 30px;
+            max-width: 680px;
+            font-size: clamp(46px, 7vw, 86px);
+            line-height: 0.98;
+            letter-spacing: -0.07em;
+            font-weight: 900;
+            animation: floatIn 0.8s 0.08s ease both;
+        }
+
+        .hero-title span {
+            color: #667eea;
+            -webkit-text-stroke: 0;
+        }
+
+        .hero-copy {
+            margin-top: 28px;
+            max-width: 520px;
+            color: rgba(31, 36, 51, 0.68);
+            font-size: 17px;
+            line-height: 1.9;
+            animation: floatIn 0.8s 0.18s ease both;
+        }
+
+        .ledger-strip {
+            position: absolute;
+            right: 8%;
+            bottom: 42px;
+            width: 360px;
+            height: 160px;
+            transform: rotate(-7deg);
+            border: 1px solid rgba(102, 126, 234, 0.28);
+            border-radius: 18px;
+            background:
+                linear-gradient(90deg, transparent 0 23%, rgba(102, 126, 234, 0.12) 23% 24%, transparent 24%),
+                repeating-linear-gradient(0deg, rgba(102, 126, 234, 0.12) 0 1px, transparent 1px 28px),
+                rgba(255, 255, 255, 0.36);
+            box-shadow: 0 18px 48px rgba(41, 50, 93, 0.14);
+            animation: ledgerDrift 7s ease-in-out infinite;
+        }
+
+        .ledger-strip::before {
+            content: "CTHL / EXPENSE";
+            position: absolute;
+            left: 22px;
+            top: 20px;
+            color: rgba(102, 126, 234, 0.72);
+            letter-spacing: 0.28em;
+            font-size: 11px;
+        }
+
+        .login-card {
+            position: relative;
+            padding: 18px;
+            animation: cardEnter 0.85s 0.12s cubic-bezier(.2,.9,.2,1) both;
+        }
+
+        .login-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            transform: rotate(2.5deg);
+            border-radius: 30px;
+            border: 1px solid rgba(102, 126, 234, 0.22);
+            background: rgba(255, 255, 255, 0.46);
+        }
+
+        .panel {
+            position: relative;
+            padding: 34px;
+            border-radius: 26px;
+            color: var(--ink);
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(238, 241, 255, 0.94)),
+                var(--paper);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .panel::before {
+            content: "";
+            position: absolute;
+            inset: 12px;
+            border: 1px solid rgba(17, 24, 39, 0.12);
+            border-radius: 20px;
+            pointer-events: none;
+        }
+
+        .seal {
+            position: absolute;
+            right: 30px;
+            top: 28px;
+            width: 62px;
+            height: 62px;
+            border: 2px solid rgba(118, 75, 162, 0.62);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: var(--seal);
+            font-size: 20px;
+            font-weight: 900;
+            transform: rotate(12deg);
+            opacity: 0.9;
+        }
+
+        .panel-title {
+            width: calc(100% - 74px);
+            font-size: 30px;
+            line-height: 1.2;
+            letter-spacing: -0.04em;
+            font-weight: 900;
+        }
+
+        .panel-subtitle {
+            margin-top: 10px;
+            color: rgba(17, 24, 39, 0.58);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .form {
+            margin-top: 30px;
+        }
+
+        .field {
+            position: relative;
+            margin-bottom: 18px;
+        }
+
+        .label {
+            display: block;
+            margin-bottom: 8px;
+            color: rgba(17, 24, 39, 0.74);
+            font-size: 13px;
+            letter-spacing: 0.12em;
+        }
+
+        .input {
+            width: 100%;
+            height: 52px;
+            padding: 0 15px;
+            border: 1px solid rgba(17, 24, 39, 0.18);
+            border-radius: 14px;
+            outline: none;
+            background: rgba(255, 255, 255, 0.54);
+            color: var(--ink);
+            font-family: "Noto Serif CJK SC", "Songti SC", STSong, serif;
+            font-size: 16px;
+            transition: border 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        .input:focus {
+            border-color: rgba(102, 126, 234, 0.88);
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.16);
+        }
+
+        .login-btn {
+            width: 100%;
+            height: 54px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 16px;
+            color: #fff8e8;
+            background:
+                linear-gradient(90deg, rgba(255, 255, 255, 0.18), transparent),
+                linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 16px 34px rgba(102, 126, 234, 0.24);
+            font-family: "Noto Serif CJK SC", "Songti SC", STSong, serif;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 44px rgba(102, 126, 234, 0.26);
+        }
+
+        .login-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+            transform: none;
+        }
+
+        .message {
+            min-height: 20px;
+            margin-top: 15px;
+            text-align: center;
+            color: var(--seal);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .footnote {
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px dashed rgba(17, 24, 39, 0.18);
+            color: rgba(17, 24, 39, 0.5);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        @keyframes floatIn {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes cardEnter {
+            from { opacity: 0; transform: translateY(24px) rotate(-1deg); }
+            to { opacity: 1; transform: translateY(0) rotate(0); }
+        }
+
+        @keyframes ledgerDrift {
+            0%, 100% { transform: rotate(-7deg) translateY(0); }
+            50% { transform: rotate(-4deg) translateY(-10px); }
+        }
+
+        @media (max-width: 900px) {
+            .shell {
+                grid-template-columns: 1fr;
+                gap: 28px;
+                padding: 38px 0;
+            }
+            .hero {
+                min-height: auto;
+            }
+            .ledger-strip {
+                display: none;
+            }
+            .hero-title {
+                font-size: clamp(40px, 13vw, 64px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <section class="hero">
+            <div class="eyebrow">企业报销协同入口</div>
+            <h1 class="hero-title">票据、报销与纸质凭证的<span>企业侧总账</span></h1>
+            <p class="hero-copy">面向客户企业的独立工作空间。登录后可围绕企业维度查看报销进度、票据状态与后续待处理事项。</p>
+            <div class="ledger-strip"></div>
+        </section>
+
+        <section class="login-card">
+            <div class="panel">
+                <div class="seal">诚通</div>
+                <h2 class="panel-title">企业客户端登录</h2>
+                <p class="panel-subtitle">使用管理员分配的企业账号进入。企业信息已固化在平台，不依赖每次访问基础库。</p>
+                <form class="form" id="loginForm">
+                    <div class="field">
+                        <label class="label" for="username">LOGIN ACCOUNT</label>
+                        <input class="input" id="username" name="username" type="text" autocomplete="username" placeholder="请输入登录账号">
+                    </div>
+                    <div class="field">
+                        <label class="label" for="password">ACCESS KEY</label>
+                        <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入登录密码">
+                    </div>
+                    <button type="submit" class="login-btn" id="loginBtn">进入工作台</button>
+                    <div class="message" id="message"></div>
+                </form>
+                <div class="footnote">如忘记账号或密码，请联系平台管理员在“系统配置 / 企业配置”中重置。</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const message = document.getElementById('message');
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            if (!username || !password) {
+                message.textContent = '请输入登录账号和密码';
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = '核验中...';
+            message.textContent = '';
+            try {
+                const response = await fetch('/client/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password)
+                });
+                const result = await response.json();
+                if (result.code === 0) {
+                    window.location.href = '/client/index';
+                } else {
+                    message.textContent = result.msg || '登录失败';
+                }
+            } catch (error) {
+                message.textContent = '网络异常，请稍后重试';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '进入工作台';
+            }
+        });
+    </script>
+</body>
+</html>

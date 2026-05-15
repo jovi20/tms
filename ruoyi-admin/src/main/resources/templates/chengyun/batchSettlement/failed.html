@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('失败批次处理')" />
+    <style>
+        .amount-cell { font-weight: 600; text-align: right; }
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 10px; color: #fff; font-size: 12px; background: #ff4d4f; }
+    </style>
+</head>
+<body class="gray-bg">
+<div class="container-div">
+    <div class="row">
+        <div class="col-sm-12 search-collapse">
+            <form id="formId">
+                <div class="select-list">
+                    <ul>
+                        <li><label>企业名称：</label><input type="text" name="companyName" /></li>
+                        <li><label>结算单号：</label><input type="text" name="settlementNo" /></li>
+                        <li>
+                            <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                            <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                        </li>
+                    </ul>
+                </div>
+            </form>
+        </div>
+        <div class="col-sm-12 select-table table-striped">
+            <table id="bootstrap-table"></table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="detailModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document" style="width: 96%; max-width: 1500px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">失败批次明细</h4>
+            </div>
+            <div class="modal-body">
+                <table id="detail-table"></table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-warning" onclick="openReturnModal()"><i class="fa fa-reply"></i> 退回所选员工</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="returnModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">退回员工</h4>
+            </div>
+            <div class="modal-body">
+                <textarea id="returnRemark" class="form-control" rows="4" placeholder="请输入退回意见"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitReturn()">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:include="include :: footer" />
+<script th:inline="javascript">
+    var prefix = ctx + "chengyun/batchSettlement";
+    var currentSettlementId = "";
+
+    $(function() {
+        $.table.init({
+            url: prefix + "/failed/list",
+            modalName: "失败批次",
+            columns: [{
+                field: 'settlementNo',
+                title: '结算单号'
+            }, {
+                field: 'companyName',
+                title: '企业'
+            }, {
+                field: 'applicationCount',
+                title: '单据数',
+                align: 'right'
+            }, {
+                field: 'payableAmount',
+                title: '应付金额',
+                align: 'right',
+                formatter: formatMoney
+            }, {
+                field: 'auditName',
+                title: '审核人',
+                formatter: emptyText
+            }, {
+                field: 'auditTime',
+                title: '审核时间',
+                formatter: emptyText
+            }, {
+                field: 'auditRemark',
+                title: '失败原因',
+                formatter: emptyText
+            }, {
+                field: 'status',
+                title: '状态',
+                formatter: function() { return '<span class="status-badge">企业审核失败</span>'; }
+            }, {
+                title: '操作',
+                align: 'center',
+                formatter: function(value, row) {
+                    return '<a class="btn btn-info btn-xs" onclick="openDetail(\'' + row.id + '\')"><i class="fa fa-list"></i> 明细处理</a>';
+                }
+            }]
+        });
+    });
+
+    function openDetail(settlementId) {
+        currentSettlementId = settlementId;
+        $('#detailModal').modal('show');
+        $('#detail-table').bootstrapTable('destroy');
+        $('#detail-table').bootstrapTable({
+            url: prefix + '/failed/detailList',
+            method: 'post',
+            contentType: 'application/x-www-form-urlencoded',
+            pagination: true,
+            sidePagination: 'server',
+            pageSize: 10,
+            queryParams: function(params) {
+                params.settlementId = currentSettlementId;
+                return params;
+            },
+            columns: [{
+                checkbox: true,
+                formatter: function(value, row) {
+                    return row.returnStatus !== '1';
+                }
+            }, {
+                field: 'applicationNo',
+                title: '报销单号'
+            }, {
+                field: 'employeeName',
+                title: '姓名'
+            }, {
+                field: 'paymentAmount',
+                title: '付款金额',
+                align: 'right',
+                formatter: formatMoney
+            }, {
+                field: 'returnStatus',
+                title: '退回状态',
+                formatter: function(value) { return value === '1' ? '<span class="label label-warning">已退回</span>' : '<span class="label label-default">未退回</span>'; }
+            }, {
+                field: 'returnRemark',
+                title: '退回意见',
+                formatter: emptyText
+            }]
+        });
+    }
+
+    function openReturnModal() {
+        var rows = $('#detail-table').bootstrapTable('getSelections');
+        if (!rows.length) {
+            $.modal.msgWarning('请选择需要退回员工的报销单');
+            return;
+        }
+        $('#returnRemark').val('');
+        $('#returnModal').modal('show');
+    }
+
+    function submitReturn() {
+        var remark = $('#returnRemark').val();
+        if (!remark) {
+            $.modal.msgWarning('请输入退回意见');
+            return;
+        }
+        var ids = $.map($('#detail-table').bootstrapTable('getSelections'), function(row) { return row.id; }).join(',');
+        $.operate.post(prefix + '/failed/return', {
+            settlementId: currentSettlementId,
+            detailIds: ids,
+            returnRemark: remark
+        }, function() {
+            $('#returnModal').modal('hide');
+            $('#detail-table').bootstrapTable('refresh');
+            $.table.refresh();
+        });
+    }
+
+    function formatMoney(value) {
+        return '<span class="amount-cell">&yen;' + parseFloat(value || 0).toFixed(2) + '</span>';
+    }
+
+    function emptyText(value) {
+        return value || '-';
+    }
+</script>
+</body>
+</html>

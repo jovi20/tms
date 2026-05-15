@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>诚通人力报销平台</title>
+    <link rel="shortcut icon" th:href="@{/favicon.ico}" href="/favicon.ico">
+    <link rel="stylesheet" th:href="@{/css/home.css?v=2026051205}" href="/css/home.css">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" href="#top" aria-label="诚通人力报销平台官网">
+        <img class="brand-logo" th:src="@{/favicon.ico}" src="/favicon.ico" alt="">
+        <span>诚通人力报销平台</span>
+    </a>
+    <nav class="site-nav" aria-label="官网导航">
+        <a href="#about">关于我们</a>
+        <a href="#features">核心功能</a>
+        <a href="#entry">使用入口</a>
+        <a href="#contact">联系我们</a>
+    </nav>
+</header>
+
+<main id="top">
+    <section class="hero">
+        <div class="hero-copy">
+            <p class="eyebrow">差旅报销数字化服务</p>
+            <h1>诚通人力报销平台</h1>
+            <p class="hero-text">围绕票据归集、发票验真、差旅合规、审批协同与批次结算，帮助企业把报销流程从线下往返整理成清晰、可追踪、可管控的线上协作。</p>
+            <div class="hero-actions">
+                <a class="primary-action" th:href="@{/client/login}" href="/client/login">企业端登录</a>
+                <a class="secondary-action" th:href="@{/mobile/index}" href="/mobile/index">员工端入口</a>
+            </div>
+            <div class="hero-stats" aria-label="平台能力摘要">
+                <div>
+                    <strong>OCR</strong>
+                    <span>票据识别</span>
+                </div>
+                <div>
+                    <strong>API</strong>
+                    <span>验真联动</span>
+                </div>
+                <div>
+                    <strong>FLOW</strong>
+                    <span>流程追踪</span>
+                </div>
+            </div>
+        </div>
+        <div class="product-view" aria-label="报销平台能力概览">
+            <div class="product-panel">
+                <div class="panel-bar">
+                    <span></span><span></span><span></span>
+                    <strong>报销智能中枢</strong>
+                    <em>LIVE</em>
+                </div>
+                <div class="command-grid">
+                    <div class="command-main">
+                        <span>全流程状态</span>
+                        <b>提交 · 验真 · 审批 · 结算</b>
+                        <div class="progress-track"><i></i></div>
+                        <small>每一步都有状态、凭证和处理痕迹。</small>
+                    </div>
+                    <div class="command-side">
+                        <span>风控提示</span>
+                        <b>自动标记</b>
+                        <small>超标、重复、异常票据提前暴露。</small>
+                    </div>
+                </div>
+                <div class="flow-line" aria-label="报销流程">
+                    <span>员工提交</span>
+                    <span>票据验真</span>
+                    <span>企业审批</span>
+                    <span>批次结算</span>
+                </div>
+                <div class="metric-grid">
+                    <div>
+                        <b>票据归集</b>
+                        <span>OCR识别与分类</span>
+                    </div>
+                    <div>
+                        <b>发票验真</b>
+                        <span>自动核验真伪</span>
+                    </div>
+                    <div>
+                        <b>差旅合规</b>
+                        <span>标准智能校验</span>
+                    </div>
+                    <div>
+                        <b>批次结算</b>
+                        <span>财务集中处理</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section about" id="about">
+        <div class="section-heading">
+            <p>关于我们</p>
+            <h2>服务企业客户的人力与报销协同场景</h2>
+        </div>
+        <div class="about-grid">
+            <p>诚通人力报销平台面向企业客户、内部业务人员与员工移动端，串联员工提报、企业审批、票据核验、纸质单据流转与财务结算等关键节点。</p>
+            <p>平台以统一数据口径和清晰审批路径为基础，减少重复录入和线下沟通，让报销业务更透明、更高效，也更容易沉淀为可审计的过程记录。</p>
+        </div>
+        <div class="value-grid" aria-label="核心价值">
+            <article>
+                <span>01</span>
+                <h3>降本增效</h3>
+                <p>减少人工核验和线下传递，把重复操作交给系统处理。</p>
+            </article>
+            <article>
+                <span>02</span>
+                <h3>风险控制</h3>
+                <p>围绕票据状态、差旅标准和审批节点形成前置提醒。</p>
+            </article>
+            <article>
+                <span>03</span>
+                <h3>流程留痕</h3>
+                <p>从提交到结算保留关键记录，方便后续追溯与审计。</p>
+            </article>
+            <article>
+                <span>04</span>
+                <h3>系统协同</h3>
+                <p>连接员工端、企业端和业务处理端，统一报销数据口径。</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="section" id="features">
+        <div class="section-heading">
+            <p>核心功能</p>
+            <h2>覆盖报销从提交到结算的关键环节</h2>
+        </div>
+        <div class="feature-grid">
+            <article class="feature-card">
+                <span class="feature-icon">票</span>
+                <h3>票据归集</h3>
+                <p>支持多类票据上传、识别、归类与后续追踪，统一管理报销凭证。</p>
+            </article>
+            <article class="feature-card">
+                <span class="feature-icon">验</span>
+                <h3>验真核验</h3>
+                <p>对接发票验真能力，自动标记票据验证结果，降低人工核验压力。</p>
+            </article>
+            <article class="feature-card">
+                <span class="feature-icon">规</span>
+                <h3>差旅合规</h3>
+                <p>结合差旅标准校验超标项目，提前暴露异常，辅助审批判断。</p>
+            </article>
+            <article class="feature-card">
+                <span class="feature-icon">审</span>
+                <h3>审批协同</h3>
+                <p>支持企业侧审批、业务侧处理与状态流转，过程节点清楚可查。</p>
+            </article>
+            <article class="feature-card">
+                <span class="feature-icon">移</span>
+                <h3>移动端支持</h3>
+                <p>员工可通过手机提交差旅报销，补充行程、住宿、票据等信息。</p>
+            </article>
+            <article class="feature-card">
+                <span class="feature-icon">结</span>
+                <h3>批次结算</h3>
+                <p>面向财务批量处理结算单，提升结算效率与审核协同效率。</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="section entry-section" id="entry">
+        <div class="section-heading">
+            <p>使用入口</p>
+            <h2>根据使用角色进入对应端口</h2>
+        </div>
+        <div class="entry-grid">
+            <a class="entry-card" th:href="@{/client/login}" href="/client/login">
+                <span>企业端</span>
+                <strong>客户企业登录</strong>
+                <em>审批报销单、查看票据与企业资料配置</em>
+            </a>
+            <a class="entry-card" th:href="@{/mobile/index}" href="/mobile/index">
+                <span>员工端</span>
+                <strong>移动报销申请</strong>
+                <em>手机提交差旅、住宿、票据与纸质单信息</em>
+            </a>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer" id="contact">
+    <div>
+        <strong>诚通人力报销平台</strong>
+        <span>让报销提交、审批与结算更清晰。</span>
+    </div>
+    <a th:href="@{/client/login}" href="/client/login">进入企业端</a>
+</footer>
+</body>
+</html>

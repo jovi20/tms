@@ -1,0 +1,363 @@
+﻿<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>诚通人力报销平台</title>
+    <meta name="description" content="诚通人力报销平台">
+    <link href="../static/css/bootstrap.min.css" th:href="@{/css/bootstrap.min.css}" rel="stylesheet"/>
+    <link href="../static/css/font-awesome.min.css" th:href="@{/css/font-awesome.min.css}" rel="stylesheet"/>
+    <link href="../static/css/style.min.css" th:href="@{/css/style.min.css}" rel="stylesheet"/>
+    <link href="../static/css/login.min.css" th:href="@{/css/login.min.css}" rel="stylesheet"/>
+    <link href="../static/ruoyi/css/ry-ui.css" th:href="@{/ruoyi/css/ry-ui.css?v=4.8.1}" rel="stylesheet"/>
+    <!-- 360浏览器急速模式 -->
+    <meta name="renderer" content="webkit">
+    <!-- 避免IE使用兼容模式 -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link rel="shortcut icon" href="../static/favicon.ico" th:href="@{favicon.ico}"/>
+    <style type="text/css">
+        :root {
+            --ct-primary: #667eea;
+            --ct-primary-dark: #764ba2;
+            --ct-ink: #1f2433;
+            --ct-muted: #6b7280;
+            --ct-line: rgba(102, 126, 234, 0.18);
+            --ct-shadow: 0 30px 90px rgba(41, 50, 93, 0.22);
+        }
+
+        label.error { position: inherit; }
+
+        body.signin {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 16% 12%, rgba(102, 126, 234, 0.22), transparent 28%),
+                radial-gradient(circle at 88% 18%, rgba(118, 75, 162, 0.16), transparent 24%),
+                linear-gradient(135deg, #eef2ff 0%, #f7f8ff 48%, #f1eff9 100%) !important;
+            font-family: "Noto Serif CJK SC", "Songti SC", STSong, "Microsoft YaHei", sans-serif;
+            color: var(--ct-ink);
+        }
+
+        body.signin::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(102, 126, 234, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(102, 126, 234, 0.055) 1px, transparent 1px);
+            background-size: 38px 38px;
+        }
+
+        .signinpanel {
+            width: min(1040px, calc(100vw - 42px));
+            margin: 0 auto;
+            padding-top: 9vh;
+            position: relative;
+        }
+
+        .signinpanel .row {
+            display: flex;
+            align-items: stretch;
+            margin-left: 0;
+            margin-right: 0;
+            border: 1px solid var(--ct-line);
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: var(--ct-shadow);
+            overflow: hidden;
+            backdrop-filter: blur(12px);
+        }
+
+        .signinpanel .col-sm-7,
+        .signinpanel .col-sm-5 {
+            float: none;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .signin-info {
+            min-height: 520px;
+            height: 100%;
+            padding: 52px 48px;
+            color: #fff;
+            background:
+                radial-gradient(circle at 75% 20%, rgba(255, 255, 255, 0.18), transparent 26%),
+                linear-gradient(160deg, #667eea 0%, #232946 72%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .signin-info::after {
+            content: "REIMB / ADMIN";
+            position: absolute;
+            right: -36px;
+            bottom: 46px;
+            color: rgba(255, 255, 255, 0.08);
+            font-size: 62px;
+            font-weight: 900;
+            letter-spacing: -0.06em;
+            transform: rotate(-8deg);
+        }
+
+        .logopanel h1 {
+            margin: 0;
+        }
+
+        .logopanel img {
+            display: none;
+        }
+
+        .logopanel h1::before {
+            content: "诚";
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            border-radius: 17px;
+            color: var(--ct-primary);
+            background: #fff;
+            font-size: 24px;
+            font-weight: 900;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.18);
+        }
+
+        .signin-info h4 {
+            margin-top: 34px;
+            font-size: 34px;
+            line-height: 1.18;
+            font-weight: 900;
+            color: #fff;
+        }
+
+        .signin-info h4 strong {
+            display: block;
+            margin-top: 10px;
+            color: rgba(255, 255, 255, 0.86);
+            font-size: 24px;
+        }
+
+        .signin-info ul {
+            max-width: 420px;
+            margin-top: 26px;
+        }
+
+        .signin-info ul li {
+            margin-bottom: 11px;
+            color: rgba(255, 255, 255, 0.74);
+            font-size: 15px;
+        }
+
+        #signupForm {
+            height: 100%;
+            padding: 54px 42px;
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        #signupForm h4 {
+            margin-bottom: 8px;
+            color: var(--ct-ink);
+            font-size: 30px;
+            line-height: 1.2;
+            font-weight: 900;
+        }
+
+        #signupForm p {
+            margin-bottom: 28px;
+            color: var(--ct-muted);
+        }
+
+        #signupForm .login-desc {
+            margin-bottom: 28px;
+            color: var(--ct-muted);
+            line-height: 1.7;
+        }
+
+        #signupForm .form-control {
+            height: 50px;
+            margin-bottom: 16px;
+            border: 1px solid var(--ct-line);
+            border-radius: 14px;
+            background-color: rgba(255, 255, 255, 0.86) !important;
+            color: var(--ct-ink);
+            box-shadow: none;
+        }
+
+        #signupForm .form-control:focus {
+            border-color: rgba(102, 126, 234, 0.86);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.14);
+        }
+
+        .captcha-row {
+            display: flex;
+            align-items: stretch;
+            gap: 12px;
+            margin: 2px 0 16px;
+            height: 50px;
+        }
+
+        .captcha-row .captcha-input {
+            flex: 1;
+            min-width: 0;
+            height: 50px;
+        }
+
+        .captcha-row .captcha-input .form-control {
+            height: 50px !important;
+            margin-bottom: 0;
+        }
+
+        #signupForm .captcha-row input.form-control.code {
+            height: 50px !important;
+            min-height: 50px !important;
+            padding: 0 15px !important;
+            line-height: 50px !important;
+            margin-bottom: 0 !important;
+            background-position: 14px center !important;
+        }
+
+        .captcha-row .captcha-image-wrap {
+            width: 124px;
+            height: 50px;
+            padding: 4px;
+            box-sizing: border-box;
+            border: 1px solid var(--ct-line);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.86);
+            box-shadow: 0 8px 18px rgba(41, 50, 93, 0.08);
+            overflow: hidden;
+            display: block;
+            line-height: 0;
+        }
+
+        .captcha-row .imgcode {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        #signupForm .checkbox-custom {
+            margin: 10px 0 18px;
+            color: var(--ct-ink);
+        }
+
+        #signupForm .checkbox-custom label {
+            color: var(--ct-ink);
+            font-weight: 700;
+        }
+
+        #signupForm .checkbox-custom input[type="checkbox"] + label::before {
+            border-color: rgba(102, 126, 234, 0.35);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.92);
+        }
+
+        #signupForm .checkbox-custom input[type="checkbox"]:checked + label::before {
+            border-color: var(--ct-primary);
+            background: var(--ct-primary);
+        }
+
+        #btnSubmit {
+            height: 50px;
+            margin-top: 6px;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(135deg, var(--ct-primary), var(--ct-primary-dark));
+            color: #fff;
+            font-size: 16px;
+            font-weight: 900;
+            box-shadow: 0 16px 34px rgba(102, 126, 234, 0.24);
+        }
+
+        .signup-footer {
+            width: 100%;
+            margin-top: 18px;
+            color: var(--ct-muted);
+            text-align: center;
+        }
+
+        .signup-footer .pull-left {
+            float: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .signinpanel {
+                width: calc(100vw - 24px);
+                padding-top: 22px;
+            }
+            .signinpanel .row {
+                display: block;
+            }
+            .signin-info {
+                min-height: auto;
+                padding: 34px 26px;
+            }
+            #signupForm {
+                padding: 32px 24px;
+            }
+        }
+    </style>
+    <script>
+        if(window.top!==window.self){alert('未登录或登录超时。请重新登录');window.top.location=window.location};
+    </script>
+</head>
+<body class="signin">
+    <div class="signinpanel">
+        <div class="row">
+            <div class="col-sm-7">
+                <div class="signin-info">
+                    <div class="logopanel m-b">
+                        <h1><img alt="诚通人力报销平台" src="../static/ruoyi.png" th:src="@{/ruoyi.png}"></h1>
+                    </div>
+                    <div class="m-b"></div>
+                    <h4>欢迎使用 <strong>诚通人力报销平台</strong></h4>
+                    <ul class="m-b">
+                        <li><i class="fa fa-check-circle m-r-xs"></i> 报销申请全流程管理</li>
+                        <li><i class="fa fa-check-circle m-r-xs"></i> 发票验真与票据归集</li>
+                        <li><i class="fa fa-check-circle m-r-xs"></i> 纸质票据收件跟踪</li>
+                        <li><i class="fa fa-check-circle m-r-xs"></i> 企业审批与财务协同</li>
+                        <li><i class="fa fa-check-circle m-r-xs"></i> 差旅标准与费用合规校验</li>
+                    </ul>
+                    <strong th:if="${isAllowRegister}">还没有账号？ <a th:href="@{/register}">立即注册&raquo;</a></strong>
+                </div>
+            </div>
+            <div class="col-sm-5">
+                <form id="signupForm" autocomplete="off">
+                    <h4 class="no-margins">登录</h4>
+                    <div class="login-desc">请输入管理员账号，进入报销平台工作台。</div>
+                    <input type="text"     name="username" class="form-control uname"     placeholder="用户名" value="admin"    />
+                    <input type="password" name="password" class="form-control pword"     placeholder="密码"   value="" />
+					<div class="captcha-row" th:if="${captchaEnabled==true}">
+						<div class="captcha-input">
+						    <input type="text" name="validateCode" class="form-control code" placeholder="验证码" maxlength="5" />
+						</div>
+						<a class="captcha-image-wrap" href="javascript:void(0);" title="点击更换验证码">
+							<img th:src="@{/captcha/captchaImage(type=${captchaType})}" class="imgcode" />
+						</a>
+					</div>
+                    <div class="checkbox-custom" th:if="${isRemembered}" th:classappend="${captchaEnabled==false} ? 'm-t'">
+				        <input type="checkbox" id="rememberme" name="rememberme"> <label for="rememberme">记住我</label>
+				    </div>
+                    <button class="btn btn-success btn-block" id="btnSubmit" data-loading="正在验证登录，请稍候...">登录</button>
+                </form>
+            </div>
+        </div>
+        <div class="signup-footer">
+            <div class="pull-left">
+                Copyright © 2026 chengtong All Rights Reserved. <br>
+            </div>
+        </div>
+    </div>
+<script th:inline="javascript"> var ctx = [[@{/}]]; var captchaType = [[${captchaType}]]; var captchaEnabled = [[${captchaEnabled}]];</script>
+<!--[if lte IE 8]><script>window.location.href=ctx+'html/ie.html';</script><![endif]-->
+<!-- 全局js -->
+<script src="../static/js/jquery.min.js" th:src="@{/js/jquery.min.js}"></script>
+<script src="../static/ajax/libs/validate/jquery.validate.min.js" th:src="@{/ajax/libs/validate/jquery.validate.min.js}"></script>
+<script src="../static/ajax/libs/layer/layer.min.js" th:src="@{/ajax/libs/layer/layer.min.js}"></script>
+<script src="../static/ajax/libs/blockUI/jquery.blockUI.js" th:src="@{/ajax/libs/blockUI/jquery.blockUI.js}"></script>
+<script src="../static/ruoyi/js/ry-ui.js" th:src="@{/ruoyi/js/ry-ui.js?v=4.8.1}"></script>
+<script src="../static/ruoyi/login.js" th:src="@{/ruoyi/login.js}"></script>
+</body>
+</html>
+

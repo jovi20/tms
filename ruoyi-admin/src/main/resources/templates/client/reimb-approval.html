@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>报销单审批</title>
+    <link rel="stylesheet" href="/css/cy-image-preview.css?v=2026050902">
+    <style>
+        :root {
+            --ink: #1f2433;
+            --muted: #6b7280;
+            --paper: #f7f8ff;
+            --night: #232946;
+            --primary: #667eea;
+            --primary-dark: #764ba2;
+            --line: rgba(102, 126, 234, 0.14);
+            --shadow: 0 18px 48px rgba(41, 50, 93, 0.12);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #eef2ff 0%, #f7f8ff 52%, #f1eff9 100%);
+            color: var(--ink);
+            font-family: "Noto Serif CJK SC", "Songti SC", STSong, serif;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(102, 126, 234, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(102, 126, 234, 0.055) 1px, transparent 1px);
+            background-size: 38px 38px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 286px minmax(0, 1fr);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .rail {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            padding: 28px 22px;
+            background: linear-gradient(180deg, rgba(35, 41, 70, 0.98), rgba(56, 46, 85, 0.98));
+            color: var(--paper);
+            overflow: hidden;
+        }
+
+        .brand { position: relative; display: flex; align-items: center; gap: 12px; z-index: 1; font-weight: 900; }
+        .brand-mark { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: #fff; color: var(--primary); font-weight: 900; }
+        .brand-sub { margin-top: 4px; color: rgba(247, 248, 255, 0.58); font-size: 11px; letter-spacing: .16em; }
+        .company-block { margin-top: 46px; padding: 18px; border: 1px solid rgba(255,255,255,.18); border-radius: 22px; background: rgba(255,255,255,.08); }
+        .label { color: #aab8ff; font-size: 11px; letter-spacing: .18em; }
+        .company-name { margin-top: 12px; font-size: 22px; line-height: 1.35; font-weight: 900; }
+        .account { margin-top: 12px; color: rgba(247, 248, 255, .62); font-size: 13px; line-height: 1.6; }
+        .nav { margin-top: 36px; display: grid; gap: 10px; }
+        .nav-item { padding: 13px 14px; border-radius: 14px; color: rgba(247, 248, 255, .76); background: rgba(255,255,255,.04); font-size: 14px; cursor: pointer; }
+        .nav-item.active { color: var(--primary); background: #fff; font-weight: 900; }
+        .logout { position: absolute; left: 22px; right: 22px; bottom: 26px; display: block; padding: 13px 14px; border: 1px solid rgba(255,255,255,.20); border-radius: 14px; color: #fff; text-decoration: none; text-align: center; font-weight: 800; }
+
+        .container { padding: 34px min(46px, 4vw) 54px; }
+        .header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; }
+        .kicker { color: var(--primary-dark); letter-spacing: .18em; font-size: 12px; font-weight: 900; }
+        .title { margin-top: 10px; font-size: clamp(32px, 5vw, 58px); line-height: 1; letter-spacing: -.06em; font-weight: 900; }
+        .company-card {
+            min-width: 260px; padding: 18px 20px; border-radius: 20px; color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark)); box-shadow: var(--shadow);
+        }
+        .company-card small { opacity: .78; }
+        .company-card strong { display: block; margin-top: 6px; font-size: 18px; }
+
+        .panel {
+            margin-top: 26px; border-radius: 28px; overflow: hidden; background: rgba(255, 255, 255, 0.82);
+            border: 1px solid var(--line); box-shadow: var(--shadow);
+        }
+        .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+        .panel-title { font-size: 18px; font-weight: 900; }
+        .refresh-btn, .approve-btn, .reject-btn, .detail-btn {
+            border: none; border-radius: 12px; padding: 9px 13px; color: #fff; font-weight: 800; cursor: pointer;
+        }
+        .refresh-btn, .detail-btn { background: var(--night); }
+        .approve-btn { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .reject-btn { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px 18px; border-bottom: 1px solid rgba(102,126,234,.10); text-align: left; font-size: 14px; }
+        th { color: var(--muted); font-size: 12px; letter-spacing: .12em; font-weight: 900; background: rgba(238, 242, 255, .6); }
+        td.amount { font-weight: 900; color: var(--primary-dark); }
+        .empty { padding: 46px 20px; text-align: center; color: var(--muted); }
+        .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 58px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1;
+        }
+        .status-pill.normal { background: #16a34a; }
+        .status-pill.over,
+        .status-pill.failed { background: #ef4444; }
+        .status-pill.pending { background: #6b7280; }
+
+        .modal-mask {
+            position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 22px;
+            background: rgba(17, 24, 39, .46); z-index: 30;
+        }
+        .modal-mask.show { display: flex; }
+        .modal {
+            width: min(936px, 100%); max-height: 84vh; overflow: auto; border-radius: 24px; background: #fff;
+            box-shadow: 0 28px 80px rgba(17,24,39,.26);
+        }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+        .modal-title { font-size: 20px; font-weight: 900; }
+        .close-btn { border: none; background: #eef2ff; color: var(--primary); width: 34px; height: 34px; border-radius: 50%; font-size: 20px; cursor: pointer; }
+        .modal-body { padding: 22px 24px; }
+        .expense-form { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; }
+        .expense-title { padding: 18px; text-align: center; font-size: 24px; font-weight: 900; letter-spacing: 0.12em; }
+        .expense-row { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line); }
+        .expense-cell { min-height: 42px; padding: 10px 12px; border-right: 1px solid var(--line); font-size: 13px; line-height: 1.6; }
+        .expense-cell:last-child { border-right: none; }
+        .expense-label { color: var(--muted); font-weight: 700; }
+        .expense-value { color: var(--ink); font-weight: 900; }
+        .expense-total-line { display: flex; align-items: center; gap: 16px; width: 100%; }
+        .expense-total-major { flex: 1; min-width: 0; }
+        .expense-total-minor { margin-left: auto; text-align: right; white-space: nowrap; }
+        .expense-table { width: 100%; border-collapse: collapse; border-top: 1px solid var(--line); }
+        .expense-table th, .expense-table td { padding: 9px 8px; border: 1px solid var(--line); font-size: 12px; text-align: center; }
+        .expense-table th { background: #f7f8ff; color: var(--muted); font-weight: 900; }
+        .expense-total { display: grid; grid-template-columns: 1fr 1.2fr; border-top: 1px solid var(--line); }
+        .expense-sign { display: grid; grid-template-columns: 1fr; justify-items: end; gap: 8px; padding: 16px; border-top: 1px solid var(--line); color: var(--muted); font-weight: 800; }
+        .detail-grid { display: none; }
+        .receipt-section { margin-top: 18px; }
+        .receipt-title { margin-bottom: 10px; font-size: 16px; font-weight: 900; }
+        .receipt-list { display: grid; gap: 10px; }
+        .receipt-item { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #f7f8ff; }
+        .receipt-no { font-weight: 900; }
+        .receipt-amount { color: var(--primary-dark); font-weight: 900; }
+        .view-receipt-btn { border: none; border-radius: 10px; padding: 7px 10px; color: #fff; background: var(--night); font-weight: 800; cursor: pointer; }
+        .remark-box { width: 100%; min-height: 92px; margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; resize: vertical; outline: none; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 0 24px 22px; }
+        .receipt-preview-mask {
+            position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 14px;
+            background: rgba(17, 24, 39, .58); z-index: 50;
+        }
+        .receipt-preview-mask.show { display: flex; }
+        .receipt-preview-modal {
+            width: min(1200px, 96vw); height: min(92vh, 900px); display: flex; flex-direction: column;
+            overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 28px 80px rgba(17,24,39,.32);
+        }
+        .receipt-preview-toolbar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+        .receipt-tool-btn { min-width: 36px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #f7f8ff; color: var(--night); font-size: 16px; font-weight: 900; cursor: pointer; }
+        .receipt-tool-btn:hover { background: #eef2ff; color: var(--primary-dark); }
+        .receipt-zoom-label { min-width: 58px; color: var(--muted); font-size: 13px; font-weight: 900; text-align: center; }
+        .receipt-preview-body { flex: 1; min-height: 0; overflow: hidden; padding: 14px; background: #f8fafc; display: grid; place-items: center; }
+        .receipt-image-stage { width: 100%; height: 100%; overflow: hidden; display: grid; place-items: start center; }
+        .receipt-preview-img {
+            display: block; width: auto; height: min(640px, 100%); max-width: 100%; max-height: 100%; object-fit: contain;
+            cursor: grab; transform-origin: center center; transition: transform .08s ease-out; user-select: none;
+        }
+        .receipt-preview-img.dragging { cursor: grabbing; transition: none; }
+        .receipt-preview-frame { width: 100%; height: 100%; border: none; background: #fff; }
+        .app-toast {
+            position: fixed; left: 50%; top: 28px; transform: translateX(-50%) translateY(-12px);
+            display: none; min-width: 220px; max-width: min(520px, calc(100vw - 32px)); padding: 12px 16px;
+            border-radius: 12px; color: #fff; background: var(--night); box-shadow: 0 18px 48px rgba(17,24,39,.22);
+            font-size: 14px; font-weight: 900; text-align: center; z-index: 80; opacity: 0; transition: all .18s ease;
+        }
+        .app-toast.show { display: block; transform: translateX(-50%) translateY(0); opacity: 1; }
+        .app-toast.error { background: #dc2626; }
+        .app-toast.success { background: #15803d; }
+        .confirm-mask {
+            position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 22px;
+            background: rgba(17, 24, 39, .46); z-index: 70;
+        }
+        .confirm-mask.show { display: flex; }
+        .confirm-box {
+            width: min(420px, 100%); overflow: hidden; border-radius: 18px; background: #fff;
+            box-shadow: 0 28px 80px rgba(17,24,39,.28);
+        }
+        .confirm-title { padding: 18px 20px 8px; font-size: 18px; font-weight: 900; }
+        .confirm-message { padding: 0 20px 18px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+        .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px 18px; border-top: 1px solid var(--line); }
+        .confirm-cancel, .confirm-ok { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 900; cursor: pointer; }
+        .confirm-cancel { color: var(--night); background: #eef2ff; }
+        .confirm-ok { color: #fff; background: var(--night); }
+
+        @media (max-width: 980px) {
+            .layout { grid-template-columns: 1fr; }
+            .rail { position: relative; height: auto; }
+            .logout { position: relative; left: auto; right: auto; bottom: auto; margin-top: 18px; }
+            .header { flex-direction: column; height: auto; align-items: flex-start; }
+            .company-card { width: 100%; }
+            .table-wrap { overflow-x: auto; }
+            table { min-width: 820px; }
+            .detail-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <link rel="stylesheet" href="/css/client-rail.css?v=2026050901">
+</head>
+<body>
+    <div class="layout">
+        <aside class="rail">
+            <div class="brand">
+                <div class="brand-mark">企</div>
+                <div>
+                    <div class="brand-title">企业客户端</div>
+                    <div class="brand-sub">CLIENT LEDGER</div>
+                </div>
+            </div>
+
+            <div class="company-block">
+                <div class="label">COMPANY SNAPSHOT</div>
+                <div class="company-name" th:text="${company.companyName}">企业名称</div>
+                <div class="account">
+                    当前账号：<span th:text="${account.loginName}">account</span><br>
+                    <span th:if="${account.userName != null && account.userName != ''}">联系人：<span th:text="${account.userName}">联系人</span></span>
+                </div>
+            </div>
+
+            <nav class="nav">
+                <div class="nav-item" onclick="window.location.href='/client/index'">工作台总览</div>
+                <div class="nav-item active">报销单审批</div>
+                <div class="nav-item" onclick="window.location.href='/client/batchSettlement'">账单审批</div>
+                <div class="nav-item" onclick="window.location.href='/client/receiptCenter'">票据中心</div>
+                <div class="nav-item" onclick="window.location.href='/client/companyConfig'">企业资料</div>
+            </nav>
+
+            <a class="logout" href="/client/logout">退出企业客户端</a>
+        </aside>
+
+        <main class="container">
+        <section class="header">
+            <div>
+                <div class="kicker">APPROVAL QUEUE</div>
+                <h1 class="title">报销单审批</h1>
+            </div>
+            <div class="company-card">
+                <small>当前企业</small>
+                <strong th:text="${company.companyName}">企业名称</strong>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div class="panel-title">业务员已通过，待企业确认</div>
+                <button class="refresh-btn" onclick="loadList()">刷新</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>申请单号</th>
+                            <th>报销标题</th>
+                            <th>员工</th>
+                            <th>提交时间</th>
+                            <th>金额</th>
+                            <th>合规状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="approvalBody">
+                        <tr><td colspan="7" class="empty">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        </main>
+    </div>
+
+    <div class="modal-mask" id="detailMask">
+        <div class="modal">
+            <div class="modal-head">
+                <div class="modal-title">报销详情</div>
+                <button class="close-btn" onclick="closeDetail()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="expenseForm"></div>
+                <div class="detail-grid" id="detailGrid"></div>
+                <div class="receipt-section">
+                    <div class="receipt-title">关联票据</div>
+                    <div class="receipt-list" id="receiptList"></div>
+                </div>
+                <div class="receipt-section">
+                    <div class="receipt-title">附件</div>
+                    <div class="receipt-list" id="attachmentList"></div>
+                </div>
+                <textarea class="remark-box" id="approveRemark" placeholder="退回时必须填写审批意见；通过可选填"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="reject-btn" onclick="submitApproval('rejected')">退回</button>
+                <button class="approve-btn" onclick="submitApproval('approved')">通过</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="receipt-preview-mask" id="receiptPreviewMask" onclick="handleReceiptPreviewMaskClick(event)">
+        <div class="receipt-preview-modal">
+            <div class="modal-head">
+                <div class="modal-title">票据查看</div>
+                <button class="close-btn" onclick="closeReceiptPreview()">×</button>
+            </div>
+            <div class="receipt-preview-toolbar" id="receiptPreviewToolbar">
+                <button class="receipt-tool-btn" onclick="zoomReceiptPreviewBy(-0.1)" title="缩小">-</button>
+                <span class="receipt-zoom-label" id="receiptZoomLabel">100%</span>
+                <button class="receipt-tool-btn" onclick="zoomReceiptPreviewBy(0.1)" title="放大">+</button>
+                <button class="receipt-tool-btn" onclick="rotateReceiptPreview(-90)" title="向左旋转">↺</button>
+                <button class="receipt-tool-btn" onclick="rotateReceiptPreview(90)" title="向右旋转">↻</button>
+                <button class="receipt-tool-btn" onclick="resetReceiptPreview()" title="重置">重置</button>
+            </div>
+            <div class="receipt-preview-body" id="receiptPreviewBody"></div>
+        </div>
+    </div>
+
+    <div class="app-toast" id="appToast"></div>
+    <div class="confirm-mask" id="confirmMask">
+        <div class="confirm-box">
+            <div class="confirm-title" id="confirmTitle">操作确认</div>
+            <div class="confirm-message" id="confirmMessage"></div>
+            <div class="confirm-actions">
+                <button class="confirm-cancel" onclick="resolveAppConfirm(false)">取消</button>
+                <button class="confirm-ok" onclick="resolveAppConfirm(true)">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentId = null;
+        let receiptPreviewScale = 1;
+        let receiptPreviewRotate = 0;
+        let receiptPreviewOffsetX = 0;
+        let receiptPreviewOffsetY = 0;
+        let receiptPreviewDragging = false;
+        let receiptPreviewDragStartX = 0;
+        let receiptPreviewDragStartY = 0;
+        let receiptPreviewStartOffsetX = 0;
+        let receiptPreviewStartOffsetY = 0;
+        let toastTimer = null;
+        let confirmResolver = null;
+
+        document.addEventListener('DOMContentLoaded', loadList);
+
+        async function loadList() {
+            const body = document.getElementById('approvalBody');
+                body.innerHTML = '<tr><td colspan="7" class="empty">加载中...</td></tr>';
+            try {
+                const response = await fetch('/client/reimbApproval/list', { method: 'POST' });
+                const result = await response.json();
+                const rows = result.rows || [];
+                if (!rows.length) {
+                    body.innerHTML = '<tr><td colspan="7" class="empty">暂无待审批报销单</td></tr>';
+                    return;
+                }
+                body.innerHTML = rows.map(row => `
+                    <tr>
+                        <td>${escapeHtml(row.applicationNo || '-')}</td>
+                        <td>${escapeHtml(row.title || '-')}</td>
+                        <td>${escapeHtml(row.employeeName || '-')}</td>
+                        <td>${formatDate(row.submitTime || row.createTime)}</td>
+                        <td class="amount">${formatAmount(row.totalAmount)}</td>
+                        <td>${formatValidationStatus(row.validationStatus)}</td>
+                        <td><div class="row-actions">
+                            <button class="detail-btn" onclick="openDetail('${row.id}')">查看</button>
+                            <button class="approve-btn" onclick="quickApprove('${row.id}')">通过</button>
+                        </div></td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                body.innerHTML = '<tr><td colspan="7" class="empty">加载失败，请稍后重试</td></tr>';
+            }
+        }
+
+        async function openDetail(id) {
+            currentId = id;
+            document.getElementById('approveRemark').value = '';
+            const response = await fetch('/client/reimbApproval/detail?id=' + encodeURIComponent(id));
+            const result = await response.json();
+            if (result.code !== 0) {
+                showToast(result.msg || '加载失败', 'error');
+                return;
+            }
+            const d = result.data || {};
+            renderExpenseFormV4(d);
+            renderReceipts(d.receipts || []);
+            renderAttachments(d.attachments || []);
+            document.getElementById('detailMask').classList.add('show');
+        }
+
+        /*
+        function renderExpenseForm(d) {
+            const trips = d.tripInfoList || [];
+            const categorySummary = summarizeCategories(d.categoryDetails || []);
+            const totalAmount = Number(d.totalAmount || 0);
+            const rows = trips.length ? trips.map((trip, index) => {
+                const departure = parseTripDate(trip.departureTime);
+                const arrival = parseTripDate(trip.arrivalTime);
+                return `
+                    <tr>
+                        <td>${departure.month}</td><td>${departure.day}</td><td>${departure.hour}</td><td>${escapeHtml(trip.departureCity || '-')}</td>
+                        <td>${arrival.month}</td><td>${arrival.day}</td><td>${arrival.hour}</td><td>${escapeHtml(trip.destinationCity || '-')}</td>
+                        <td>${getTripTypeText(trip.tripType)}</td><td>${trip.receiptCount || 0}</td><td>${formatAmount(trip.ticketPrice)}</td>
+                        <td>${formatSubsidyDays(categorySummary, d.days)}</td><td>${formatSubsidyAmounts(categorySummary)}</td>
+                        <td>${escapeHtml(categorySummary.otherProject || '-')}</td><td>${categorySummary.otherReceiptCount}</td><td>${formatAmount(categorySummary.otherAmount)}</td>
+                    </tr>
+                `;
+            }).join('') : '<tr><td colspan="16">暂无行程明细</td></tr>';
+
+            document.getElementById('expenseForm').innerHTML = `
+                <div class="expense-form">
+                    <div class="expense-title">差旅报销单</div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">单位：</span><span class="expense-value">${escapeHtml(d.companyName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">提交时间：</span><span class="expense-value">${formatChineseDate(d.submitTime)}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">出差人：</span><span class="expense-value">${escapeHtml(d.employeeName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目名称：</span><span class="expense-value">${escapeHtml(d.projectName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目编号：</span><span class="expense-value">${escapeHtml(d.projectCode || '-')}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 4;"><span class="expense-label">出差事由：</span><span class="expense-value">${escapeHtml(d.reason || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">借款金额：</span><span class="expense-value">${formatAmount(d.loanAmount)}</span></div>
+                    </div>
+                    <table class="expense-table">
+                        <thead>
+                            <tr><th colspan="4">出发</th><th colspan="4">到达</th><th colspan="3">交通费</th><th colspan="2">出差补贴</th><th colspan="3">其他费用</th></tr>
+                            <tr><th>月</th><th>日</th><th>时</th><th>地点</th><th>月</th><th>日</th><th>时</th><th>地点</th><th>交通工具</th><th>单据张数</th><th>金额</th><th>天数</th><th>金额</th><th>项目</th><th>单据张数</th><th>金额</th></tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                    <div class="expense-total">
+                        <div class="expense-cell"><span class="expense-label">合计：</span><span class="expense-value">交通费 ${formatAmount(categorySummary.transportAmount)} / 补贴 ${formatAmount(categorySummary.subsidyAmount)} / 其他 ${formatAmount(categorySummary.otherAmount)}</span></div>
+                        <div class="expense-cell"><span class="expense-label">报销总额：</span><span class="expense-value">人民币（大写）${toChineseMoney(totalAmount)}　小写 ${formatAmount(totalAmount)}</span> ${formatValidationStatus(d.validationStatus)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderExpenseFormV2(d) {
+            const trips = d.tripInfoList || [];
+            const categorySummary = summarizeExpenseCategories(d.categoryDetails || []);
+            const totalAmount = Number(d.totalAmount || 0);
+            const rowCount = 6;
+            const rows = Array.from({ length: rowCount }, (_, index) => {
+                const trip = trips[index];
+                const otherItem = categorySummary.otherItems[index];
+                const departure = trip ? parseTripDate(trip.departureTime) : null;
+                const arrival = trip ? parseTripDate(trip.arrivalTime) : null;
+                return `
+                    <tr>
+                        <td>${trip ? departure.month : ''}</td><td>${trip ? departure.day : ''}</td><td>${trip ? departure.hour : ''}</td><td>${trip ? escapeHtml(trip.departureCity || '-') : ''}</td>
+                        <td>${trip ? arrival.month : ''}</td><td>${trip ? arrival.day : ''}</td><td>${trip ? arrival.hour : ''}</td><td>${trip ? escapeHtml(trip.destinationCity || '-') : ''}</td>
+                        <td>${trip ? getTripTypeText(trip.tripType) : ''}</td><td>${trip ? (trip.receiptCount || 0) : ''}</td><td>${trip ? formatAmount(trip.ticketPrice) : ''}</td>
+                        <td>${index === 0 && categorySummary.subsidyAmount > 0 ? escapeHtml(d.days || '-') : ''}</td><td>${index === 0 && categorySummary.subsidyAmount > 0 ? formatAmount(categorySummary.subsidyAmount) : ''}</td>
+                        <td>${otherItem ? escapeHtml(otherItem.categoryName || '-') : ''}</td><td>${otherItem ? otherItem.receiptCount : ''}</td><td>${otherItem ? formatAmount(otherItem.amount) : ''}</td>
+                    </tr>
+                `;
+            }).join('') : '<tr><td colspan="16">暂无报销明细</td></tr>';
+
+            document.getElementById('expenseForm').innerHTML = `
+                <div class="expense-form">
+                    <div class="expense-title">差旅报销单</div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">单位：</span><span class="expense-value">${escapeHtml(d.companyName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">提交时间：</span><span class="expense-value">${formatChineseDate(d.submitTime)}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">出差人：</span><span class="expense-value">${escapeHtml(d.employeeName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目名称：</span><span class="expense-value">${escapeHtml(d.projectName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目编号：</span><span class="expense-value">${escapeHtml(d.projectCode || '-')}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 4;"><span class="expense-label">出差事由：</span><span class="expense-value">${escapeHtml(d.reason || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">借款金额：</span><span class="expense-value">${formatAmount(d.loanAmount)}</span></div>
+                    </div>
+                    <table class="expense-table">
+                        <thead>
+                            <tr><th colspan="4">出发</th><th colspan="4">到达</th><th colspan="3">交通费</th><th colspan="2">出差补贴</th><th colspan="3">其他费用</th></tr>
+                            <tr><th>月</th><th>日</th><th>时</th><th>地点</th><th>月</th><th>日</th><th>时</th><th>地点</th><th>交通工具</th><th>单据张数</th><th>金额</th><th>天数</th><th>金额</th><th>项目</th><th>单据张数</th><th>金额</th></tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                    <div class="expense-total">
+                        <div class="expense-cell"><span class="expense-label">合计：</span><span class="expense-value">交通费 ${formatAmount(categorySummary.transportAmount)} / 补贴 ${formatAmount(categorySummary.subsidyAmount)} / 其他 ${formatAmount(categorySummary.otherAmount)}</span></div>
+                        <div class="expense-cell"><span class="expense-label">报销总额：</span><span class="expense-value">人民币（大写）${toChineseMoney(totalAmount)} 小写 ${formatAmount(totalAmount)}</span> ${formatValidationStatus(d.validationStatus)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        */
+        function renderExpenseFormV3(d) {
+            const trips = d.tripInfoList || [];
+            const categorySummary = summarizeExpenseCategories(d.categoryDetails || []);
+            const totalAmount = Number(d.totalAmount || 0);
+            const rows = Array.from({ length: 6 }, (_, index) => {
+                const trip = trips[index];
+                const otherItem = categorySummary.otherItems[index];
+                const departure = trip ? parseTripDate(trip.departureTime) : null;
+                const arrival = trip ? parseTripDate(trip.arrivalTime) : null;
+                return `
+                    <tr>
+                        <td>${trip ? departure.month : ''}</td><td>${trip ? departure.day : ''}</td><td>${trip ? departure.hour : ''}</td><td>${trip ? escapeHtml(trip.departureCity || '-') : ''}</td>
+                        <td>${trip ? arrival.month : ''}</td><td>${trip ? arrival.day : ''}</td><td>${trip ? arrival.hour : ''}</td><td>${trip ? escapeHtml(trip.destinationCity || '-') : ''}</td>
+                        <td>${trip ? getTripTypeText(trip.tripType) : ''}</td><td>${trip ? (trip.receiptCount || 0) : ''}</td><td>${trip ? formatAmount(trip.ticketPrice) : ''}</td>
+                        <td>${index === 0 && categorySummary.subsidyAmount > 0 ? escapeHtml(d.days || '-') : ''}</td><td>${index === 0 && categorySummary.subsidyAmount > 0 ? formatAmount(categorySummary.subsidyAmount) : ''}</td>
+                        <td>${otherItem ? escapeHtml(otherItem.categoryName || '-') : ''}</td><td>${otherItem ? otherItem.receiptCount : ''}</td><td>${otherItem ? formatAmount(otherItem.amount) : ''}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const summaryRow = `
+                <tr>
+                    <td colspan="9">合计</td>
+                    <td></td>
+                    <td>${formatAmount(categorySummary.transportAmount)}</td>
+                    <td>${escapeHtml(d.days || '-')}</td>
+                    <td>${formatAmount(categorySummary.subsidyAmount)}</td>
+                    <td></td>
+                    <td></td>
+                    <td>${formatAmount(categorySummary.otherAmount)}</td>
+                </tr>
+            `;
+
+            document.getElementById('expenseForm').innerHTML = `
+                <div class="expense-form">
+                    <div class="expense-title">差旅报销单</div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">单位：</span><span class="expense-value">${escapeHtml(d.companyName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">提交时间：</span><span class="expense-value">${formatChineseDate(d.submitTime)}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">出差人：</span><span class="expense-value">${escapeHtml(d.employeeName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目名称：</span><span class="expense-value">${escapeHtml(d.projectName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目编号：</span><span class="expense-value">${escapeHtml(d.projectCode || '-')}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 4;"><span class="expense-label">出差事由：</span><span class="expense-value">${escapeHtml(d.reason || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">借款金额：</span><span class="expense-value">${formatAmount(d.loanAmount)}</span></div>
+                    </div>
+                    <table class="expense-table">
+                        <thead>
+                            <tr><th colspan="4">出发</th><th colspan="4">到达</th><th colspan="3">交通费</th><th colspan="2">出差补贴</th><th colspan="3">其他费用</th></tr>
+                            <tr><th>月</th><th>日</th><th>时</th><th>地点</th><th>月</th><th>日</th><th>时</th><th>地点</th><th>交通工具</th><th>单据张数</th><th>金额</th><th>天数</th><th>金额</th><th>项目</th><th>单据张数</th><th>金额</th></tr>
+                        </thead>
+                        <tbody>
+                            ${rows}
+                            ${summaryRow}
+                        </tbody>
+                    </table>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 6;"><span class="expense-label">报销总额：</span><span class="expense-value">人民币（大写）${toChineseMoney(totalAmount)} 小写 ${formatAmount(totalAmount)}</span> ${formatValidationStatus(d.validationStatus)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderExpenseFormV4(d) {
+            const trips = d.tripInfoList || [];
+            const categorySummary = summarizeApprovalExpenseCategories(d.categoryDetails || []);
+            const transportTotal = trips.reduce((sum, trip) => sum + firstNumber(trip.ticketPrice), 0);
+            const totalAmount = Number(d.totalAmount || 0);
+            const rows = Array.from({ length: 6 }, (_, index) => {
+                const trip = trips[index];
+                const otherItem = categorySummary.otherItems[index];
+                const departure = trip ? parseTripDate(trip.departureTime) : null;
+                const arrival = trip ? parseTripDate(trip.arrivalTime) : null;
+                return `
+                    <tr>
+                        <td>${trip ? departure.month : ''}</td><td>${trip ? departure.day : ''}</td><td>${trip ? departure.hour : ''}</td><td>${trip ? escapeHtml(trip.departureCity || '-') : ''}</td>
+                        <td>${trip ? arrival.month : ''}</td><td>${trip ? arrival.day : ''}</td><td>${trip ? arrival.hour : ''}</td><td>${trip ? escapeHtml(trip.destinationCity || '-') : ''}</td>
+                        <td>${trip ? getTripTypeText(trip.tripType) : ''}</td><td>${trip ? (trip.receiptCount || 0) : ''}</td><td>${trip ? formatAmount(trip.ticketPrice) : ''}</td>
+                        <td>${index === 0 && categorySummary.subsidyAmount > 0 ? escapeHtml(d.days || '-') : ''}</td><td>${index === 0 && categorySummary.subsidyAmount > 0 ? formatAmount(categorySummary.subsidyAmount) : ''}</td>
+                        <td>${otherItem ? escapeHtml(otherItem.categoryName || '-') : ''}</td><td>${otherItem ? otherItem.receiptCount : ''}</td><td>${otherItem ? formatAmount(otherItem.amount) : ''}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const summaryRow = `
+                <tr>
+                    <td colspan="9">合计</td>
+                    <td></td>
+                    <td>${formatAmount(transportTotal)}</td>
+                    <td>${escapeHtml(d.days || '-')}</td>
+                    <td>${formatAmount(categorySummary.subsidyAmount)}</td>
+                    <td></td>
+                    <td></td>
+                    <td>${formatAmount(categorySummary.otherAmount)}</td>
+                </tr>
+            `;
+
+            document.getElementById('expenseForm').innerHTML = `
+                <div class="expense-form">
+                    <div class="expense-title">差旅报销单</div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">单位：</span><span class="expense-value">${escapeHtml(d.companyName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">提交时间：</span><span class="expense-value">${formatChineseDate(d.submitTime)}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">出差人：</span><span class="expense-value">${escapeHtml(d.employeeName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目名称：</span><span class="expense-value">${escapeHtml(d.projectName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目编号：</span><span class="expense-value">${escapeHtml(d.projectCode || '-')}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 4;"><span class="expense-label">出差事由：</span><span class="expense-value">${escapeHtml(d.reason || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">借款金额：</span><span class="expense-value">${formatAmount(d.loanAmount)}</span></div>
+                    </div>
+                    <table class="expense-table">
+                        <thead>
+                            <tr><th colspan="4">出发</th><th colspan="4">到达</th><th colspan="3">交通费</th><th colspan="2">出差补贴</th><th colspan="3">其他费用</th></tr>
+                            <tr><th>月</th><th>日</th><th>时</th><th>地点</th><th>月</th><th>日</th><th>时</th><th>地点</th><th>交通工具</th><th>单据张数</th><th>金额</th><th>天数</th><th>金额</th><th>项目</th><th>单据张数</th><th>金额</th></tr>
+                        </thead>
+                        <tbody>
+                            ${rows}
+                            ${summaryRow}
+                        </tbody>
+                    </table>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 6;">
+                            <div class="expense-total-line">
+                                <span class="expense-label">报销总额：</span>
+                                <span class="expense-value expense-total-major">人民币（大写）${toChineseMoneyUpper(totalAmount)}</span>
+                                <span class="expense-value expense-total-minor">小写 ${formatAmount(totalAmount)}</span>
+                                ${formatValidationStatus(d.validationStatus)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function summarizeApprovalExpenseCategories(details) {
+            const summary = {
+                transportAmount: 0,
+                subsidyAmount: 0,
+                otherAmount: 0,
+                otherItems: []
+            };
+            details.forEach(detail => {
+                const code = detail.categoryCode || '';
+                const isSubsidy = detail.configType === '1' || code.indexOf('subsidy') >= 0;
+                const amount = isSubsidy ? getSubsidyCategoryAmount(detail) : getActualCategoryAmount(detail);
+                if (code === 'transport') {
+                    summary.transportAmount += amount;
+                    return;
+                }
+                if (isSubsidy) {
+                    summary.subsidyAmount += amount;
+                    return;
+                }
+                summary.otherAmount += amount;
+                summary.otherItems.push({
+                    categoryName: detail.categoryName || '',
+                    receiptCount: Number(detail.receiptCount || 0),
+                    amount: amount
+                });
+            });
+            return summary;
+        }
+
+        function getActualCategoryAmount(detail) {
+            return firstNumber(detail.actualMaxAmount, detail.receiptTotalAmount, detail.manualSubsidyAmount);
+        }
+
+        function getSubsidyCategoryAmount(detail) {
+            return firstNumber(detail.manualSubsidyAmount, detail.actualMaxAmount, detail.receiptTotalAmount);
+        }
+
+        function firstNumber() {
+            for (let i = 0; i < arguments.length; i++) {
+                const value = arguments[i];
+                if (value !== null && value !== undefined && value !== '') {
+                    return Number(value) || 0;
+                }
+            }
+            return 0;
+        }
+
+        function summarizeExpenseCategories(details) {
+            const summary = {
+                transportAmount: 0,
+                subsidyAmount: 0,
+                otherAmount: 0,
+                otherItems: []
+            };
+            details.forEach(detail => {
+                const code = detail.categoryCode || '';
+                const amount = Number(detail.receiptTotalAmount || detail.actualMaxAmount || detail.manualSubsidyAmount || 0);
+                if (code === 'transport') {
+                    summary.transportAmount += amount;
+                    return;
+                }
+                if (code === 'accommodation') {
+                    return;
+                }
+                if (detail.configType === '1' || code.indexOf('subsidy') >= 0) {
+                    summary.subsidyAmount += Number(detail.manualSubsidyAmount || detail.actualMaxAmount || amount || 0);
+                }
+                summary.otherAmount += amount;
+                summary.otherItems.push({
+                    categoryName: detail.categoryName || '',
+                    receiptCount: Number(detail.receiptCount || 0),
+                    amount: amount
+                });
+            });
+            return summary;
+        }
+
+        function renderReceipts(receipts) {
+            const receiptList = document.getElementById('receiptList');
+            if (!receipts.length) {
+                receiptList.innerHTML = '<div class="detail-item"><div class="detail-value">暂无关联票据</div></div>';
+                return;
+            }
+            receiptList.innerHTML = receipts.map(receipt => `
+                <div class="receipt-item">
+                    <div>
+                        <div class="receipt-no">${escapeHtml(receipt.invoiceNumber || '未识别票据号码')}</div>
+                        <div>${formatVerifyStatus(receipt.verifyStatus)}</div>
+                    </div>
+                    <div class="receipt-amount">${formatAmount(receipt.totalAmount)}</div>
+                    <button class="view-receipt-btn" onclick="previewReceipt('${escapeAttr(receipt.imageUrl || '')}')">查看票据</button>
+                </div>
+            `).join('');
+        }
+
+        function renderAttachments(attachments) {
+            const attachmentList = document.getElementById('attachmentList');
+            if (!attachments || !attachments.length) {
+                attachmentList.innerHTML = '<div class="detail-item"><div class="detail-value">暂无关联附件</div></div>';
+                return;
+            }
+            attachmentList.innerHTML = attachments.map(item => `
+                <div class="receipt-item">
+                    <div class="receipt-no">${escapeHtml(item.fileName || '附件')}</div>
+                    <button class="view-receipt-btn" onclick="previewReceipt('${escapeAttr(item.fileUrl || '')}')">查看附件</button>
+                </div>
+            `).join('');
+        }
+
+        function previewReceipt(imageUrl) {
+            if (window.CyImagePreview) {
+                window.CyImagePreview.open(imageUrl, { title: '票据查看' });
+                return;
+            }
+            if (!imageUrl) {
+                showToast('暂无票据图片', 'error');
+                return;
+            }
+            const previewBody = document.getElementById('receiptPreviewBody');
+            const safeUrl = escapeAttr(imageUrl);
+            receiptPreviewScale = 1;
+            receiptPreviewRotate = 0;
+            receiptPreviewOffsetX = 0;
+            receiptPreviewOffsetY = 0;
+            updateReceiptToolbar();
+            if (/\.pdf($|\?)/i.test(imageUrl)) {
+                document.getElementById('receiptPreviewToolbar').style.display = 'none';
+                previewBody.innerHTML = `<iframe class="receipt-preview-frame" src="${safeUrl}"></iframe>`;
+            } else {
+                document.getElementById('receiptPreviewToolbar').style.display = 'flex';
+                previewBody.innerHTML = `
+                    <div class="receipt-image-stage">
+                        <img class="receipt-preview-img" id="receiptPreviewImg" src="${safeUrl}" alt="票据图片"
+                             onwheel="zoomReceiptPreview(event)"
+                             onmousedown="startReceiptPreviewDrag(event)">
+                    </div>
+                `;
+            }
+            document.getElementById('receiptPreviewMask').classList.add('show');
+        }
+
+        function zoomReceiptPreview(event) {
+            event.preventDefault();
+            zoomReceiptPreviewBy(event.deltaY < 0 ? 0.1 : -0.1);
+        }
+
+        function zoomReceiptPreviewBy(step) {
+            const img = document.getElementById('receiptPreviewImg');
+            if (!img) return;
+            receiptPreviewScale = Math.min(4, Math.max(0.4, receiptPreviewScale + step));
+            if (receiptPreviewScale === 1) {
+                receiptPreviewOffsetX = 0;
+                receiptPreviewOffsetY = 0;
+            }
+            applyReceiptPreviewTransform();
+        }
+
+        function rotateReceiptPreview(degree) {
+            const img = document.getElementById('receiptPreviewImg');
+            if (!img) return;
+            receiptPreviewRotate = (receiptPreviewRotate + degree) % 360;
+            applyReceiptPreviewTransform();
+        }
+
+        function resetReceiptPreview() {
+            receiptPreviewScale = 1;
+            receiptPreviewRotate = 0;
+            receiptPreviewOffsetX = 0;
+            receiptPreviewOffsetY = 0;
+            applyReceiptPreviewTransform();
+        }
+
+        function applyReceiptPreviewTransform() {
+            const img = document.getElementById('receiptPreviewImg');
+            if (!img) return;
+            img.style.transform = `translate(${receiptPreviewOffsetX}px, ${receiptPreviewOffsetY}px) scale(${receiptPreviewScale}) rotate(${receiptPreviewRotate}deg)`;
+            updateReceiptToolbar();
+        }
+
+        function updateReceiptToolbar() {
+            const label = document.getElementById('receiptZoomLabel');
+            if (label) {
+                label.innerText = Math.round(receiptPreviewScale * 100) + '%';
+            }
+        }
+
+        function closeReceiptPreview() {
+            document.getElementById('receiptPreviewMask').classList.remove('show');
+            document.getElementById('receiptPreviewBody').innerHTML = '';
+            receiptPreviewScale = 1;
+            receiptPreviewRotate = 0;
+            receiptPreviewOffsetX = 0;
+            receiptPreviewOffsetY = 0;
+            stopReceiptPreviewDrag();
+            updateReceiptToolbar();
+        }
+
+        function startReceiptPreviewDrag(event) {
+            event.preventDefault();
+            receiptPreviewDragging = true;
+            receiptPreviewDragStartX = event.clientX;
+            receiptPreviewDragStartY = event.clientY;
+            receiptPreviewStartOffsetX = receiptPreviewOffsetX;
+            receiptPreviewStartOffsetY = receiptPreviewOffsetY;
+            const img = document.getElementById('receiptPreviewImg');
+            if (img) img.classList.add('dragging');
+            document.addEventListener('mousemove', moveReceiptPreviewDrag);
+            document.addEventListener('mouseup', stopReceiptPreviewDrag);
+        }
+
+        function moveReceiptPreviewDrag(event) {
+            if (!receiptPreviewDragging) return;
+            receiptPreviewOffsetX = receiptPreviewStartOffsetX + event.clientX - receiptPreviewDragStartX;
+            receiptPreviewOffsetY = receiptPreviewStartOffsetY + event.clientY - receiptPreviewDragStartY;
+            applyReceiptPreviewTransform();
+        }
+
+        function stopReceiptPreviewDrag() {
+            receiptPreviewDragging = false;
+            const img = document.getElementById('receiptPreviewImg');
+            if (img) img.classList.remove('dragging');
+            document.removeEventListener('mousemove', moveReceiptPreviewDrag);
+            document.removeEventListener('mouseup', stopReceiptPreviewDrag);
+        }
+
+        function handleReceiptPreviewMaskClick(event) {
+            if (event.target && event.target.id === 'receiptPreviewMask') {
+                closeReceiptPreview();
+            }
+        }
+
+        function closeDetail() {
+            closeReceiptPreview();
+            document.getElementById('detailMask').classList.remove('show');
+            currentId = null;
+        }
+
+        async function quickApprove(id) {
+            const confirmed = await showConfirm('确认通过该报销单吗？');
+            if (!confirmed) return;
+            await doApprove(id, 'approved', '');
+        }
+
+        async function submitApproval(action) {
+            const remark = document.getElementById('approveRemark').value.trim();
+            if (action === 'rejected' && !remark) {
+                showToast('退回时必须填写审批意见', 'error');
+                return;
+            }
+            await doApprove(currentId, action, remark);
+            closeDetail();
+        }
+
+        async function doApprove(id, action, remark) {
+            const response = await fetch('/client/reimbApproval/approve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'id=' + encodeURIComponent(id) + '&action=' + encodeURIComponent(action) + '&approveRemark=' + encodeURIComponent(remark || '')
+            });
+            const result = await response.json();
+            if (result.code === 0) {
+                showToast('操作成功', 'success');
+                loadList();
+            } else {
+                showToast(result.msg || '操作失败', 'error');
+            }
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('appToast');
+            if (!toast) return;
+            toast.className = 'app-toast' + (type ? ' ' + type : '');
+            toast.innerText = message || '';
+            window.clearTimeout(toastTimer);
+            toast.classList.add('show');
+            toastTimer = window.setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2200);
+        }
+
+        function showConfirm(message, title) {
+            document.getElementById('confirmTitle').innerText = title || '操作确认';
+            document.getElementById('confirmMessage').innerText = message || '';
+            document.getElementById('confirmMask').classList.add('show');
+            return new Promise(resolve => {
+                confirmResolver = resolve;
+            });
+        }
+
+        function resolveAppConfirm(value) {
+            document.getElementById('confirmMask').classList.remove('show');
+            if (confirmResolver) {
+                confirmResolver(value);
+                confirmResolver = null;
+            }
+        }
+
+        function formatAmount(value) {
+            if (value === null || value === undefined || value === '') return '¥0.00';
+            return '¥' + parseFloat(value).toFixed(2);
+        }
+
+        function formatDate(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return value;
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function formatValidationStatus(value) {
+            if (value === 'normal') return '<span class="status-pill normal">正常</span>';
+            if (value === 'over') return '<span class="status-pill over">超标</span>';
+            if (value === 'failed') return '<span class="status-pill failed">验证失败</span>';
+            return '<span class="status-pill pending">未校验</span>';
+        }
+
+        function getTripTypeText(tripType) {
+            if (tripType === '2') return '飞机';
+            if (tripType === '3') return '汽车';
+            return '火车';
+        }
+
+        function parseTripDate(value) {
+            if (!value) return { month: '-', day: '-', hour: '-', raw: '-' };
+            const text = String(value);
+            const match = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}))?/);
+            if (match) {
+                return {
+                    month: String(Number(match[2])).padStart(2, '0'),
+                    day: String(Number(match[3])).padStart(2, '0'),
+                    hour: match[4] ? String(Number(match[4])).padStart(2, '0') : '',
+                    raw: text
+                };
+            }
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return { month: '-', day: '-', hour: '-', raw: text };
+            return {
+                month: String(d.getMonth() + 1).padStart(2, '0'),
+                day: String(d.getDate()).padStart(2, '0'),
+                hour: String(d.getHours()).padStart(2, '0'),
+                raw: text
+            };
+        }
+
+        /*
+        function formatChineseDate(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return value;
+            return d.getFullYear() + '年' + String(d.getMonth() + 1).padStart(2, '0') + '月' + String(d.getDate()).padStart(2, '0') + '日';
+        }
+
+        function summarizeCategories(details) {
+            const summary = {
+                transportAmount: 0,
+                subsidyAmount: 0,
+                subsidyDetails: [],
+                otherAmount: 0,
+                otherReceiptCount: 0,
+                otherProject: ''
+            };
+            details.forEach(detail => {
+                const code = detail.categoryCode || '';
+                const amount = Number(detail.receiptTotalAmount || detail.actualMaxAmount || detail.manualSubsidyAmount || 0);
+                if (code === 'transport') {
+                    summary.transportAmount += amount;
+                } else if (detail.configType === '1' || code.indexOf('subsidy') >= 0) {
+                    const subsidyAmount = Number(detail.manualSubsidyAmount || detail.actualMaxAmount || amount || 0);
+                    summary.subsidyAmount += subsidyAmount;
+                    summary.subsidyDetails.push({
+                        categoryName: detail.categoryName || '出差补贴',
+                        days: resolveSubsidyDays(detail),
+                        amount: subsidyAmount
+                    });
+                } else {
+                    summary.otherAmount += amount;
+                    summary.otherReceiptCount += Number(detail.receiptCount || 0);
+                    if (!summary.otherProject && detail.categoryName) summary.otherProject = detail.categoryName;
+                }
+            });
+            return summary;
+        }
+
+        function resolveSubsidyDays(detail) {
+            const policyMaxAmount = Number(detail.policyMaxAmount || 0);
+            const subsidyPerDay = Number(detail.subsidyPerDay || 0);
+            if (policyMaxAmount > 0 && subsidyPerDay > 0) {
+                return Math.round(policyMaxAmount / subsidyPerDay);
+            }
+            return null;
+        }
+
+        function formatSubsidyDays(summary, totalDays) {
+            if (!summary.subsidyDetails.length) return '-';
+            return summary.subsidyDetails.map(detail => {
+                const days = detail.days === null || detail.days === undefined ? (totalDays || '-') : detail.days;
+                return `<div>${escapeHtml(detail.categoryName)}：${escapeHtml(days)}</div>`;
+            }).join('');
+        }
+
+        function formatSubsidyAmounts(summary) {
+            if (!summary.subsidyDetails.length) return formatAmount(0);
+            return summary.subsidyDetails.map(detail =>
+                `<div>${escapeHtml(detail.categoryName)}：${formatAmount(detail.amount)}</div>`
+            ).join('');
+        }
+
+        /*
+        function formatChineseDate(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return value;
+            return d.getFullYear() + '年' + String(d.getMonth() + 1).padStart(2, '0') + '月' + String(d.getDate()).padStart(2, '0') + '日';
+        }
+
+        function summarizeExpenseCategories(details) {
+            const summary = {
+                transportAmount: 0,
+                subsidyAmount: 0,
+                otherAmount: 0,
+                otherItems: []
+            };
+            details.forEach(detail => {
+                const code = detail.categoryCode || '';
+                const amount = Number(detail.receiptTotalAmount || detail.actualMaxAmount || detail.manualSubsidyAmount || 0);
+                if (code === 'transport') {
+                    summary.transportAmount += amount;
+                    return;
+                }
+                if (code === 'accommodation') {
+                    return;
+                }
+                if (detail.configType === '1' || code.indexOf('subsidy') >= 0) {
+                    summary.subsidyAmount += Number(detail.manualSubsidyAmount || detail.actualMaxAmount || amount || 0);
+                    return;
+                }
+                summary.otherAmount += amount;
+                summary.otherItems.push({
+                    categoryName: detail.categoryName || '',
+                    receiptCount: Number(detail.receiptCount || 0),
+                    amount: amount
+                });
+            });
+            return summary;
+        }
+
+        function toChineseMoney(amount) {
+            const value = Number(amount || 0);
+            if (!value) return '零元整';
+            return formatAmount(value);
+        }
+
+        */
+        function formatChineseDate(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return value;
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        function toChineseMoney(amount) {
+            const value = Number(amount || 0);
+            if (!value) return '0.00';
+            return formatAmount(value);
+        }
+
+        function toChineseMoneyUpper(amount) {
+            const value = Number(amount || 0);
+            if (!value) return '零元整';
+            const fractionUnits = ['角', '分'];
+            const digitMap = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+            const majorUnits = ['元', '万', '亿', '兆'];
+            const minorUnits = ['', '拾', '佰', '仟'];
+            const totalCents = Math.round(Math.abs(value) * 100);
+            let absolute = Math.floor(totalCents / 100);
+            let result = '';
+
+            for (let i = 0; i < fractionUnits.length; i++) {
+                const digit = i === 0 ? Math.floor(totalCents / 10) % 10 : totalCents % 10;
+                if (digit > 0) {
+                    result += digitMap[digit] + fractionUnits[i];
+                }
+            }
+            result = result || '整';
+
+            for (let i = 0; i < majorUnits.length && absolute > 0; i++) {
+                let section = '';
+                for (let j = 0; j < minorUnits.length && absolute > 0; j++) {
+                    const digit = absolute % 10;
+                    section = digitMap[digit] + minorUnits[j] + section;
+                    absolute = Math.floor(absolute / 10);
+                }
+                section = section
+                    .replace(/零(拾|佰|仟)/g, '零')
+                    .replace(/零+/g, '零')
+                    .replace(/零$/g, '');
+                if (section) {
+                    result = section + majorUnits[i] + result;
+                }
+            }
+
+            result = result
+                .replace(/零+/g, '零')
+                .replace(/零(万|亿|兆)/g, '$1')
+                .replace(/亿万/g, '亿')
+                .replace(/零元/g, '元')
+                .replace(/^元/, '零元');
+
+            if (!/[角分]$/.test(result)) {
+                result += '整';
+            }
+            return (value < 0 ? '负' : '') + result;
+        }
+
+        function formatVerifyStatus(value) {
+            if (value === '1') return '<span class="status-pill normal">已验真</span>';
+            if (value === '2') return '<span class="status-pill failed">验证失败</span>';
+            if (value === '3') return '<span class="status-pill normal">收到纸质票</span>';
+            return '<span class="status-pill pending">未验真</span>';
+        }
+
+        function escapeHtml(text) {
+            return String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function escapeAttr(text) {
+            return String(text || '').replace(/\\/g, '\\\\').replace(/'/g, '\\&#39;').replace(/"/g, '&quot;');
+        }
+    </script>
+    <script src="/js/cy-image-preview.js?v=2026050902"></script>
+</body>
+</html>

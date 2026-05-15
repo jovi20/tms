@@ -1,0 +1,480 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.BatchSettlementMapper">
+
+    <resultMap type="BatchSettlementSummary" id="BatchSettlementSummaryResult">
+        <result property="companyId" column="company_id" />
+        <result property="companyName" column="company_name" />
+        <result property="applicationCount" column="application_count" />
+        <result property="totalAmount" column="total_amount" />
+        <result property="payableAmount" column="payable_amount" />
+        <result property="taxRate" column="tax_rate" />
+    </resultMap>
+
+    <resultMap type="BatchSettlementDetail" id="BatchSettlementDetailResult">
+        <result property="id" column="id" />
+        <result property="settlementId" column="settlement_id" />
+        <result property="settlementNo" column="settlement_no" />
+        <result property="companyName" column="company_name" />
+        <result property="settlementStatus" column="settlement_status" />
+        <result property="applicationId" column="application_id" />
+        <result property="applicationNo" column="application_no" />
+        <result property="employeeName" column="employee_name" />
+        <result property="idCardNo" column="id_card_no" />
+        <result property="departmentName" column="department_name" />
+        <result property="reimbType" column="reimb_type" />
+        <result property="travelCity" column="travel_city" />
+        <result property="travelStartDate" column="travel_start_date" />
+        <result property="travelDays" column="travel_days" />
+        <result property="transportAmount" column="transport_amount" />
+        <result property="lodgingAmount" column="lodging_amount" />
+        <result property="otherAmount" column="other_amount" />
+        <result property="reimburseAmount" column="reimburse_amount" />
+        <result property="bankName" column="bank_name" />
+        <result property="paySysBankCode" column="pay_sys_bank_code" />
+        <result property="bankCardNo" column="bank_card_no" />
+        <result property="hasSpecialInvoice" column="has_special_invoice" />
+        <result property="specialInvoiceCount" column="special_invoice_count" />
+        <result property="paymentAmount" column="payment_amount" />
+        <result property="taxRate" column="tax_rate" />
+        <result property="dataSource" column="data_source" />
+        <result property="paperImageUrl" column="paper_image_url" />
+        <result property="returnStatus" column="return_status" />
+        <result property="returnBy" column="return_by" />
+        <result property="returnName" column="return_name" />
+        <result property="returnTime" column="return_time" />
+        <result property="returnRemark" column="return_remark" />
+        <result property="paymentStatus" column="payment_status" />
+        <result property="paymentReturnReason" column="payment_return_reason" />
+        <result property="paymentReturnTime" column="payment_return_time" />
+        <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <resultMap type="BatchSettlement" id="BatchSettlementResult">
+        <id property="id" column="id" />
+        <result property="settlementNo" column="settlement_no" />
+        <result property="companyId" column="company_id" />
+        <result property="companyName" column="company_name" />
+        <result property="applicationCount" column="application_count" />
+        <result property="totalAmount" column="total_amount" />
+        <result property="payableAmount" column="payable_amount" />
+        <result property="taxRate" column="tax_rate" />
+        <result property="status" column="status" />
+        <result property="auditBy" column="audit_by" />
+        <result property="auditName" column="audit_name" />
+        <result property="auditTime" column="audit_time" />
+        <result property="auditRemark" column="audit_remark" />
+        <result property="paymentBy" column="payment_by" />
+        <result property="paymentName" column="payment_name" />
+        <result property="paymentTime" column="payment_time" />
+        <result property="paymentRemark" column="payment_remark" />
+        <result property="emailNoticeStatus" column="email_notice_status" />
+        <result property="emailNoticeTime" column="email_notice_time" />
+        <result property="emailNoticeError" column="email_notice_error" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+        <result property="remark" column="remark" />
+    </resultMap>
+
+    <sql id="selectBatchSettlementVo">
+        select id, settlement_no, company_id, company_name, application_count, total_amount, payable_amount, tax_rate,
+               status, audit_by, audit_name, audit_time, audit_remark, payment_by, payment_name, payment_time, payment_remark,
+               email_notice_status, email_notice_time, email_notice_error, create_by, create_time, update_by, update_time, remark
+        from t_batch_settlement
+    </sql>
+
+    <sql id="createBatchCompanyFilter">
+        <choose>
+            <when test="companyId != null and companyId != ''">
+                and a.company_id = #{companyId}
+            </when>
+            <when test="companyName != null and companyName != ''">
+                and (
+                    a.company_name like concat('%', #{companyName}, '%')
+                    or cfg.company_name like concat('%', #{companyName}, '%')
+                )
+            </when>
+        </choose>
+    </sql>
+
+    <select id="selectCreateBatchSummaryList" parameterType="BatchSettlementSummary" resultMap="BatchSettlementSummaryResult">
+        select
+            a.company_id,
+            coalesce(max(nullif(a.company_name, '')), max(cfg.company_name), '未命名企业') as company_name,
+            count(1) as application_count,
+            coalesce(sum(coalesce(a.reimburse_amount, 0)), 0) as total_amount,
+            round(coalesce(sum(coalesce(a.reimburse_amount, 0)), 0) * (1 + coalesce(max(cfg.tax_rate), 0) / 100), 2) as payable_amount,
+            coalesce(max(cfg.tax_rate), 0) as tax_rate
+        from t_cy_reimb_application a
+        inner join t_client_company_config cfg
+            on cfg.company_id = a.company_id
+           and cfg.del_flag = '0'
+           and cfg.status = '0'
+        where a.del_flag = '0'
+          and a.status = 'approvedC'
+          and a.settlement_id is null
+          and a.company_id is not null
+          and a.company_id != ''
+        <include refid="createBatchCompanyFilter" />
+        group by a.company_id
+        order by company_name asc
+    </select>
+
+    <select id="selectCreateBatchSummary" parameterType="BatchSettlementSummary" resultMap="BatchSettlementSummaryResult">
+        select
+            a.company_id,
+            coalesce(max(nullif(a.company_name, '')), max(cfg.company_name), '未命名企业') as company_name,
+            count(1) as application_count,
+            coalesce(sum(coalesce(a.reimburse_amount, 0)), 0) as total_amount,
+            round(coalesce(sum(coalesce(a.reimburse_amount, 0)), 0) * (1 + coalesce(max(cfg.tax_rate), 0) / 100), 2) as payable_amount,
+            coalesce(max(cfg.tax_rate), 0) as tax_rate
+        from t_cy_reimb_application a
+        inner join t_client_company_config cfg
+            on cfg.company_id = a.company_id
+           and cfg.del_flag = '0'
+           and cfg.status = '0'
+        where a.del_flag = '0'
+          and a.status = 'approvedC'
+          and a.settlement_id is null
+          and a.company_id is not null
+          and a.company_id != ''
+        <include refid="createBatchCompanyFilter" />
+        group by a.company_id
+        limit 1
+    </select>
+
+    <select id="selectCreateBatchDetailList" parameterType="BatchSettlementSummary" resultMap="BatchSettlementDetailResult">
+        select
+            a.id as application_id,
+            a.application_no,
+            a.employee_name,
+            e.id_card_no,
+            e.department_name,
+            a.reimb_type,
+            case
+                when a.data_source = '线下纸质' then a.destination_city
+                else coalesce(nullif(trip.trip_city_summary, ''), a.destination_city)
+            end as travel_city,
+            a.start_date as travel_start_date,
+            a.days as travel_days,
+            case
+                when coalesce(fee.transport_amount, 0) > 0 then coalesce(fee.transport_amount, 0)
+                else coalesce(trip.trip_ticket_amount, 0)
+            end as transport_amount,
+            coalesce(fee.lodging_amount, 0) as lodging_amount,
+            coalesce(fee.other_amount, 0) as other_amount,
+            coalesce(a.reimburse_amount, 0) as reimburse_amount,
+            coalesce(nullif(a.bank_name, ''), bank.bank_name) as bank_name,
+            coalesce(nullif(a.pay_sys_bank_code, ''), bank.pay_sys_bank_code) as pay_sys_bank_code,
+            coalesce(nullif(a.bank_card_no, ''), bank.bank_card_no) as bank_card_no,
+            case when coalesce(spec.special_invoice_count, 0) > 0 then '是' else '否' end as has_special_invoice,
+            coalesce(spec.special_invoice_count, 0) as special_invoice_count,
+            round(coalesce(a.reimburse_amount, 0) * (1 + coalesce(cfg.tax_rate, 0) / 100), 2) as payment_amount,
+            coalesce(cfg.tax_rate, 0) as tax_rate,
+            coalesce(a.data_source, '员工') as data_source,
+            paper.paper_image_url
+        from t_cy_reimb_application a
+        inner join t_client_company_config cfg
+            on cfg.company_id = a.company_id
+           and cfg.del_flag = '0'
+           and cfg.status = '0'
+        left join t_cy_employee_info e on e.employee_id = a.employee_id
+        left join (
+            select member_id, max(bank_name) as bank_name, max(pay_sys_bank_code) as pay_sys_bank_code, max(bank_card_no) as bank_card_no
+            from t_cy_member_bank_info
+            where is_default = '1'
+              and status = '0'
+            group by member_id
+        ) bank on bank.member_id = a.employee_id
+        left join (
+            select
+                application_id,
+                sum(case
+                    when category_code = 'transport' or category_name like '%交通%' then amount
+                    else 0
+                end) as transport_amount,
+                sum(case
+                    when category_code in ('accommodation', 'lodging') or category_name like '%住宿%' then amount
+                    else 0
+                end) as lodging_amount,
+                sum(case
+                    when not (category_code = 'transport' or category_name like '%交通%' or category_code in ('accommodation', 'lodging') or category_name like '%住宿%')
+                         and config_type != '1' then amount
+                    else 0
+                end) as other_amount
+            from (
+                select
+                    application_id,
+                    category_code,
+                    category_name,
+                    config_type,
+                    coalesce(actual_max_amount, receipt_total_amount, manual_subsidy_amount, 0) as amount
+                from t_cy_reimb_category_detail
+            ) fee_src
+            group by application_id
+        ) fee on fee.application_id = a.id
+        left join (
+            select
+                application_id,
+                group_concat(distinct concat(coalesce(departure_city, ''), '-', coalesce(destination_city, '')) order by departure_time asc separator '；') as trip_city_summary,
+                coalesce(sum(ticket_price), 0) as trip_ticket_amount
+            from t_cy_reimb_trip_info
+            where status = '0'
+            group by application_id
+        ) trip on trip.application_id = a.id
+        left join (
+            select
+                d.application_id,
+                count(distinct r.id) as special_invoice_count
+            from t_cy_reimb_category_detail d
+            inner join t_cy_receipt_info r
+                on (case when json_valid(d.receipt_ids) then json_contains(d.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+            where r.status = '0'
+              and r.receipt_type in ('1', '4')
+            group by d.application_id
+        ) spec on spec.application_id = a.id
+        left join (
+            select reimb_application_id, max(image_url) as paper_image_url
+            from t_cy_paper_reimb_upload
+            where status = '1'
+            group by reimb_application_id
+        ) paper on paper.reimb_application_id = a.id
+        where a.del_flag = '0'
+          and a.status = 'approvedC'
+          and a.settlement_id is null
+          and a.company_id is not null
+          and a.company_id != ''
+        <include refid="createBatchCompanyFilter" />
+        order by a.create_time asc
+    </select>
+
+    <insert id="insertBatchSettlement" parameterType="BatchSettlement">
+        insert into t_batch_settlement
+        (id, settlement_no, company_id, company_name, application_count, total_amount, payable_amount, tax_rate,
+         status, email_notice_status, create_by, create_time, remark)
+        values
+        (#{id}, #{settlementNo}, #{companyId}, #{companyName}, #{applicationCount}, #{totalAmount}, #{payableAmount}, #{taxRate},
+         #{status}, #{emailNoticeStatus}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <insert id="batchInsertBatchSettlementDetail">
+        insert into t_batch_settlement_detail
+        (id, settlement_id, application_id, application_no, employee_name, id_card_no, department_name, reimb_type,
+         travel_city, travel_start_date, travel_days, transport_amount, lodging_amount, other_amount, reimburse_amount,
+         bank_name, pay_sys_bank_code, bank_card_no, has_special_invoice, special_invoice_count, payment_amount, tax_rate,
+         data_source, paper_image_url, return_status, payment_status, create_time)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.settlementId}, #{item.applicationId}, #{item.applicationNo}, #{item.employeeName}, #{item.idCardNo}, #{item.departmentName}, #{item.reimbType},
+             #{item.travelCity}, #{item.travelStartDate}, #{item.travelDays}, #{item.transportAmount}, #{item.lodgingAmount}, #{item.otherAmount}, #{item.reimburseAmount},
+             #{item.bankName}, #{item.paySysBankCode}, #{item.bankCardNo}, #{item.hasSpecialInvoice}, #{item.specialInvoiceCount}, #{item.paymentAmount}, #{item.taxRate},
+             #{item.dataSource}, #{item.paperImageUrl}, coalesce(#{item.returnStatus}, '0'), coalesce(#{item.paymentStatus}, 'normal'), sysdate())
+        </foreach>
+    </insert>
+
+    <update id="updateReimbApplicationsToSettlement">
+        update t_cy_reimb_application
+        set status = 'settlement',
+            settlement_id = #{settlementId},
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where status = 'approvedC'
+          and settlement_id is null
+          and id in
+        <foreach collection="applicationIds" item="applicationId" open="(" separator="," close=")">
+            #{applicationId}
+        </foreach>
+    </update>
+
+    <select id="countTodaySettlements" resultType="int">
+        select count(1)
+        from t_batch_settlement
+        where settlement_no like concat(#{prefix}, '%')
+    </select>
+
+    <select id="selectBatchSettlementById" parameterType="String" resultMap="BatchSettlementResult">
+        <include refid="selectBatchSettlementVo" />
+        where id = #{id} and del_flag = '0'
+    </select>
+
+    <select id="selectBatchSettlementByNo" parameterType="String" resultMap="BatchSettlementResult">
+        <include refid="selectBatchSettlementVo" />
+        where settlement_no = #{settlementNo} and del_flag = '0'
+    </select>
+
+    <select id="selectBatchSettlementList" parameterType="BatchSettlement" resultMap="BatchSettlementResult">
+        <include refid="selectBatchSettlementVo" />
+        <where>
+            del_flag = '0'
+            <if test="id != null and id != ''"> and id = #{id}</if>
+            <if test="settlementNo != null and settlementNo != ''"> and settlement_no like concat('%', #{settlementNo}, '%')</if>
+            <if test="companyId != null and companyId != ''"> and company_id = #{companyId}</if>
+            <if test="companyName != null and companyName != ''"> and company_name like concat('%', #{companyName}, '%')</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+            <if test="(status == null or status == '') and params.paymentScope != null and params.paymentScope != ''">
+                and status in ('approved', 'paying', 'paymentReturned')
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectBatchSettlementDetailList" parameterType="BatchSettlementDetail" resultMap="BatchSettlementDetailResult">
+        select
+            d.id, d.settlement_id, s.settlement_no, s.company_name, s.status as settlement_status,
+            d.application_id, d.application_no, d.employee_name, d.id_card_no, d.department_name, d.reimb_type,
+            d.travel_city, d.travel_start_date, d.travel_days, d.transport_amount, d.lodging_amount, d.other_amount,
+            d.reimburse_amount, d.bank_name, d.pay_sys_bank_code, d.bank_card_no, d.has_special_invoice, d.special_invoice_count,
+            d.payment_amount, d.tax_rate, d.data_source, d.paper_image_url, d.return_status, d.return_by, d.return_name,
+            d.return_time, d.return_remark, d.payment_status, d.payment_return_reason, d.payment_return_time, d.create_time
+        from t_batch_settlement_detail d
+        inner join t_batch_settlement s on s.id = d.settlement_id and s.del_flag = '0'
+        <where>
+            <if test="settlementId != null and settlementId != ''"> and d.settlement_id = #{settlementId}</if>
+            <if test="applicationNo != null and applicationNo != ''"> and d.application_no like concat('%', #{applicationNo}, '%')</if>
+            <if test="employeeName != null and employeeName != ''"> and d.employee_name like concat('%', #{employeeName}, '%')</if>
+            <if test="returnStatus != null and returnStatus != ''"> and d.return_status = #{returnStatus}</if>
+            <if test="paymentStatus != null and paymentStatus != ''"> and d.payment_status = #{paymentStatus}</if>
+        </where>
+        order by d.create_time asc
+    </select>
+
+    <update id="updateBatchSettlement" parameterType="BatchSettlement">
+        update t_batch_settlement
+        <set>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="auditBy != null">audit_by = #{auditBy},</if>
+            <if test="auditName != null">audit_name = #{auditName},</if>
+            <if test="auditBy != null">audit_time = sysdate(),</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            <if test="paymentBy != null">payment_by = #{paymentBy},</if>
+            <if test="paymentName != null">payment_name = #{paymentName},</if>
+            <if test="paymentBy != null">payment_time = sysdate(),</if>
+            <if test="paymentRemark != null">payment_remark = #{paymentRemark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = sysdate()
+        </set>
+        where id = #{id}
+    </update>
+
+    <update id="updateSettlementEmailNotice" parameterType="BatchSettlement">
+        update t_batch_settlement
+        set email_notice_status = #{emailNoticeStatus},
+            email_notice_time = sysdate(),
+            email_notice_error = #{emailNoticeError},
+            update_time = sysdate()
+        where id = #{id}
+    </update>
+
+    <update id="updateReimbApplicationsToApprovedC">
+        update t_cy_reimb_application
+        set status = 'approvedC',
+            settlement_id = null,
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where settlement_id = #{settlementId}
+          and status = 'settlement'
+    </update>
+
+    <update id="updateReimbApplicationsToRejectedC">
+        update t_cy_reimb_application
+        set status = 'rejectedC',
+            settlement_id = null,
+            approve_time = sysdate(),
+            approver_id = #{updateBy},
+            approve_remark = #{remark},
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where status in ('approvedC', 'settlement')
+          and id in (
+              select application_id
+              from t_batch_settlement_detail
+              where settlement_id = #{settlementId}
+                and id in
+                <foreach collection="detailIds" item="detailId" open="(" separator="," close=")">
+                    #{detailId}
+                </foreach>
+          )
+    </update>
+
+    <update id="updateReimbApplicationsToFinished">
+        update t_cy_reimb_application
+        set status = 'finished',
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where settlement_id = #{settlementId}
+          and status = 'settlement'
+    </update>
+
+    <update id="updateReceiptUseStatusToReimbursed">
+        update t_cy_receipt_info r
+        set r.use_status = '2',
+            r.update_by = #{updateBy},
+            r.update_time = sysdate()
+        where exists (
+            select 1
+            from t_batch_settlement_detail d
+            inner join t_cy_reimb_category_detail c on c.application_id = d.application_id
+            where d.settlement_id = #{settlementId}
+              and (case when json_valid(c.receipt_ids) then json_contains(c.receipt_ids, json_quote(r.id), '$') else 0 end) = 1
+        )
+    </update>
+
+    <update id="markDetailsReturned">
+        update t_batch_settlement_detail
+        set return_status = '1',
+            return_by = #{returnBy},
+            return_name = #{returnName},
+            return_time = sysdate(),
+            return_remark = #{returnRemark}
+        where settlement_id = #{settlementId}
+          and id in
+        <foreach collection="detailIds" item="detailId" open="(" separator="," close=")">
+            #{detailId}
+        </foreach>
+    </update>
+
+    <update id="markDetailsPaymentReturned">
+        update t_batch_settlement_detail
+        set payment_status = 'returned',
+            payment_return_reason = #{paymentReturnReason},
+            payment_return_time = sysdate()
+        where settlement_id = #{settlementId}
+          and id in
+        <foreach collection="detailIds" item="detailId" open="(" separator="," close=")">
+            #{detailId}
+        </foreach>
+    </update>
+
+    <update id="resetDetailsPaymentStatus">
+        update t_batch_settlement_detail
+        set payment_status = 'normal',
+            payment_return_reason = null,
+            payment_return_time = null
+        where settlement_id = #{settlementId}
+          and (return_status is null or return_status != '1')
+    </update>
+
+    <select id="selectNoticeEmailsByCompanyId" parameterType="String" resultType="String">
+        select distinct email
+        from t_client_company_account
+        where company_id = #{companyId}
+          and del_flag = '0'
+          and status = '0'
+          and email is not null
+          and email != ''
+          and email like '%@%.%'
+        order by email asc
+    </select>
+
+    <insert id="insertBatchSettlementLog" parameterType="BatchSettlementLog">
+        insert into t_batch_settlement_log
+        (id, settlement_id, settlement_no, action_type, from_status, to_status, operator_id, operator_name, operator_role, remark, create_time)
+        values
+        (#{id}, #{settlementId}, #{settlementNo}, #{actionType}, #{fromStatus}, #{toStatus}, #{operatorId}, #{operatorName}, #{operatorRole}, #{remark}, sysdate())
+    </insert>
+</mapper>

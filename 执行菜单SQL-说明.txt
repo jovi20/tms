@@ -1,0 +1,115 @@
+﻿========================================
+  纸质报销单功能 - SQL执行说明
+========================================
+
+由于系统中未安装MySQL命令行工具，请按以下步骤手动执行SQL：
+
+【步骤1】打开MySQL客户端
+推荐使用以下任一工具：
+- Navicat for MySQL
+- MySQL Workbench
+- phpMyAdmin
+- DBeaver
+- 或其他MySQL管理工具
+
+【步骤2】连接数据库
+主机: localhost
+端口: 3306
+用户名: root
+密码: <CHANGE_ME_DB_PASSWORD>
+数据库: reimb-server
+
+【步骤3】查询报销工作台菜单ID
+在查询窗口中执行以下SQL：
+
+SELECT menu_id, menu_name, parent_id FROM sys_menu
+WHERE menu_name LIKE '%工作台%' OR menu_name LIKE '%报销%'
+ORDER BY menu_id;
+
+记下"报销单工作台"或类似菜单的menu_id值（假设是2000）
+
+【步骤4】执行菜单配置SQL
+打开文件: sql/execute_paper_reimb_menu.sql
+
+重要：将文件中所有的 2000 替换为您在步骤3中查到的实际menu_id
+
+然后执行整个SQL文件。
+
+【步骤5】验证结果
+执行以下SQL验证是否成功：
+
+SELECT menu_id, menu_name, parent_id, perms
+FROM sys_menu
+WHERE menu_id BETWEEN 2200 AND 2206
+ORDER BY menu_id;
+
+应该看到7条记录：
+2200 - 纸质报销单（主菜单）
+2201 - 纸质报销单查询
+2202 - 纸质报销单详情
+2203 - 纸质报销单审批
+2204 - 纸质报销单导出
+2205 - 查看所有纸质报销单
+2206 - 更新票据纸质状态
+
+【步骤6】分配角色权限
+1. 登录系统后台
+2. 进入"系统管理" -> "角色管理"
+3. 选择需要授权的角色
+4. 点击"修改" -> "菜单权限"
+5. 勾选"纸质报销单"及其子权限
+6. 保存
+
+【步骤7】重启应用
+双击运行: ry.bat
+
+【步骤8】验证功能
+1. 登录系统
+2. 在左侧菜单找到"报销单工作台"
+3. 展开后应该能看到"纸质报销单"子菜单
+4. 点击进入测试功能
+
+========================================
+常见问题
+========================================
+
+Q: menu_id 2200-2206已被占用怎么办？
+A: 修改SQL中的menu_id为其他未被占用的ID，如2300-2306
+
+Q: 找不到"报销单工作台"菜单？
+A: 执行以下SQL查看所有菜单：
+   SELECT menu_id, menu_name FROM sys_menu ORDER BY menu_id;
+   找到合适的父级菜单ID即可
+
+Q: 执行SQL报错"Duplicate entry"？
+A: 先执行删除：
+   DELETE FROM sys_menu WHERE menu_id IN (2200,2201,2202,2203,2204,2205,2206);
+   然后重新执行插入SQL
+
+========================================
+快速复制的SQL（如果不想打开文件）
+========================================
+
+-- 假设parent_id = 2000，请根据实际情况修改
+
+DELETE FROM sys_menu WHERE menu_id IN (2200,2201,2202,2203,2204,2205,2206);
+
+INSERT INTO sys_menu(menu_id, menu_name, parent_id, order_num, url, target, menu_type, visible, is_refresh, perms, icon, create_by, create_time, remark) VALUES
+(2200, '纸质报销单', 2000, 2, '/chengyun/paperReimbAudit', '', 'C', '0', '1', 'chengyun:paperReimbAudit:view', 'fa fa-file-text-o', 'admin', NOW(), '纸质报销单审核菜单'),
+(2201, '纸质报销单查询', 2200, 1, '#', '', 'F', '0', '1', 'chengyun:paperReimbAudit:list', '#', 'admin', NOW(), ''),
+(2202, '纸质报销单详情', 2200, 2, '#', '', 'F', '0', '1', 'chengyun:paperReimbAudit:detail', '#', 'admin', NOW(), ''),
+(2203, '纸质报销单审批', 2200, 3, '#', '', 'F', '0', '1', 'chengyun:paperReimbAudit:approve', '#', 'admin', NOW(), ''),
+(2204, '纸质报销单导出', 2200, 4, '#', '', 'F', '0', '1', 'chengyun:paperReimbAudit:export', '#', 'admin', NOW(), ''),
+(2205, '查看所有纸质报销单', 2200, 5, '#', '', 'F', '0', '1', 'chengyun:paperReimbAudit:listAll', '#', 'admin', NOW(), ''),
+(2206, '更新票据纸质状态', 2200, 6, '#', '', 'F', '0', '1', 'chengyun:paperReimbAudit:updateReceiptPaperStatus', '#', 'admin', NOW(), '');
+
+SELECT * FROM sys_menu WHERE menu_id BETWEEN 2200 AND 2206 ORDER BY menu_id;
+
+========================================
+完成！
+========================================
+
+详细文档请查看:
+- SQL执行指南.md
+- 纸质报销单功能实施说明.md
+

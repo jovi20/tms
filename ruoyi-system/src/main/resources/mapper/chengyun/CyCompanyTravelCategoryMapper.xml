@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyCompanyTravelCategoryMapper">
+    
+    <resultMap type="CyCompanyTravelCategory" id="CyCompanyTravelCategoryResult">
+        <result property="id"            column="id"             />
+        <result property="companyId"     column="company_id"     />
+        <result property="policyId"      column="policy_id"      />
+        <result property="categoryCode"  column="category_code"  />
+        <result property="categoryName"  column="category_name"  />
+        <result property="enabled"       column="enabled"        />
+        <result property="configType"    column="config_type"    />
+        <result property="amount"        column="amount"         />
+        <result property="limitType"     column="limit_type"     />
+        <result property="unifiedLimit"  column="unified_limit"  />
+        <result property="sortOrder"     column="sort_order"     />
+        <result property="receiptIndustries" column="receipt_industries" />
+        <result property="createBy"      column="create_by"      />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectCyCompanyTravelCategoryVo">
+        select id, company_id, policy_id, category_code, category_name, enabled, config_type, amount, limit_type, unified_limit, sort_order, receipt_industries, create_by, create_time, update_by, update_time
+        from t_cy_company_travel_category
+    </sql>
+
+    <select id="selectByCompanyId" parameterType="String" resultMap="CyCompanyTravelCategoryResult">
+        <include refid="selectCyCompanyTravelCategoryVo"/>
+        where company_id = #{companyId} and enabled = '1'
+        order by sort_order asc
+    </select>
+
+    <select id="selectAllByCompanyId" parameterType="String" resultMap="CyCompanyTravelCategoryResult">
+        <include refid="selectCyCompanyTravelCategoryVo"/>
+        where company_id = #{companyId}
+        order by sort_order asc
+    </select>
+
+    <select id="selectByCompanyAndCategory" resultMap="CyCompanyTravelCategoryResult">
+        <include refid="selectCyCompanyTravelCategoryVo"/>
+        where company_id = #{companyId} and category_code = #{categoryCode}
+    </select>
+
+    <select id="selectCyCompanyTravelCategoryList" parameterType="CyCompanyTravelCategory" resultMap="CyCompanyTravelCategoryResult">
+        <include refid="selectCyCompanyTravelCategoryVo"/>
+        <where>
+            <if test="categoryCode != null and categoryCode != ''">
+                AND category_code = #{categoryCode}
+            </if>
+            <if test="companyId != null and companyId != ''">
+                AND company_id = #{companyId}
+            </if>
+            <if test="enabled != null and enabled != ''">
+                AND enabled = #{enabled}
+            </if>
+        </where>
+        order by sort_order asc
+    </select>
+        
+    <insert id="insertCyCompanyTravelCategory" parameterType="CyCompanyTravelCategory">
+        insert into t_cy_company_travel_category
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="companyId != null and companyId != ''">company_id,</if>
+            <if test="policyId != null and policyId != ''">policy_id,</if>
+            <if test="categoryCode != null and categoryCode != ''">category_code,</if>
+            <if test="categoryName != null and categoryName != ''">category_name,</if>
+            <if test="enabled != null and enabled != ''">enabled,</if>
+            <if test="configType != null and configType != ''">config_type,</if>
+            <if test="amount != null">amount,</if>
+            <if test="limitType != null and limitType != ''">limit_type,</if>
+            <if test="unifiedLimit != null">unified_limit,</if>
+            <if test="sortOrder != null">sort_order,</if>
+            <if test="receiptIndustries != null and receiptIndustries != ''">receipt_industries,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="companyId != null and companyId != ''">#{companyId},</if>
+            <if test="policyId != null and policyId != ''">#{policyId},</if>
+            <if test="categoryCode != null and categoryCode != ''">#{categoryCode},</if>
+            <if test="categoryName != null and categoryName != ''">#{categoryName},</if>
+            <if test="enabled != null and enabled != ''">#{enabled},</if>
+            <if test="configType != null and configType != ''">#{configType},</if>
+            <if test="amount != null">#{amount},</if>
+            <if test="limitType != null and limitType != ''">#{limitType},</if>
+            <if test="unifiedLimit != null">#{unifiedLimit},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="receiptIndustries != null and receiptIndustries != ''">#{receiptIndustries},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <update id="updateCyCompanyTravelCategory" parameterType="CyCompanyTravelCategory">
+        update t_cy_company_travel_category
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="policyId != null and policyId != ''">policy_id = #{policyId},</if>
+            <if test="categoryName != null and categoryName != ''">category_name = #{categoryName},</if>
+            <if test="enabled != null and enabled != ''">enabled = #{enabled},</if>
+            <if test="configType != null and configType != ''">config_type = #{configType},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="limitType != null and limitType != ''">limit_type = #{limitType},</if>
+            <if test="unifiedLimit != null">unified_limit = #{unifiedLimit},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="receiptIndustries != null and receiptIndustries != ''">receipt_industries = #{receiptIndustries},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCyCompanyTravelCategoryById" parameterType="String">
+        delete from t_cy_company_travel_category where id = #{id}
+    </delete>
+
+    <delete id="deleteCyCompanyTravelCategoryByIds" parameterType="String">
+        delete from t_cy_company_travel_category where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <update id="updateConfigType">
+        update t_cy_company_travel_category
+        set config_type = #{configType},
+            limit_type = #{limitType},
+            update_time = sysdate()
+        where company_id = #{companyId} and category_code = #{categoryCode}
+    </update>
+</mapper>

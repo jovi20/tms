@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>员工登录</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            color: #1f2933;
+        }
+        .page {
+            max-width: 600px;
+            min-height: 100vh;
+            margin: 0 auto;
+            padding: 48px 22px 32px;
+            background: #fff;
+        }
+        .brand {
+            margin-bottom: 34px;
+        }
+        .brand-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .brand-subtitle {
+            font-size: 14px;
+            color: #697386;
+        }
+        .field {
+            margin-bottom: 18px;
+        }
+        .field label {
+            display: block;
+            font-size: 14px;
+            color: #52606d;
+            margin-bottom: 8px;
+        }
+        .field input {
+            width: 100%;
+            height: 48px;
+            border: 1px solid #d9e2ec;
+            border-radius: 8px;
+            padding: 0 14px;
+            font-size: 16px;
+            outline: none;
+            background: #fff;
+        }
+        .field input:focus {
+            border-color: #2f80ed;
+            box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.12);
+        }
+        .login-btn {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 8px;
+            background: #1677ff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+        .login-btn:disabled {
+            background: #a7b7cc;
+        }
+        .hint {
+            margin-top: 16px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #697386;
+        }
+        .toast {
+            display: none;
+            position: fixed;
+            left: 50%;
+            bottom: 38px;
+            transform: translateX(-50%);
+            max-width: 86%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            font-size: 14px;
+            z-index: 20;
+        }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+    <main class="page">
+        <section class="brand">
+            <div class="brand-title">诚通报销</div>
+            <div class="brand-subtitle">员工移动端登录</div>
+        </section>
+
+        <form id="loginForm">
+            <div class="field">
+                <label for="mobile">手机号</label>
+                <input id="mobile" name="mobile" type="tel" autocomplete="tel" maxlength="20" placeholder="请输入手机号">
+            </div>
+            <div class="field">
+                <label for="employeeName">姓名</label>
+                <input id="employeeName" name="employeeName" type="text" autocomplete="name" maxlength="50" placeholder="请输入姓名">
+            </div>
+            <div class="field">
+                <label for="password">密码</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" maxlength="32" placeholder="首次登录为身份证后六位">
+            </div>
+            <button id="loginBtn" class="login-btn" type="submit">登录</button>
+        </form>
+
+        <p class="hint">多人共用手机号时，请同时输入本人姓名。首次登录后需要设置新密码。</p>
+    </main>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function () {
+            var token = localStorage.getItem('mobileAuthToken');
+            var resetRequired = localStorage.getItem('mobileResetRequired');
+            if (token && resetRequired === '1') {
+                window.location.href = '/mobile/app-reset-password';
+                return;
+            }
+            if (token && localStorage.getItem('employeeId')) {
+                window.location.href = '/mobile/index';
+                return;
+            }
+
+            var form = document.getElementById('loginForm');
+            var button = document.getElementById('loginBtn');
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                var mobile = document.getElementById('mobile').value.trim();
+                var employeeName = document.getElementById('employeeName').value.trim();
+                var password = document.getElementById('password').value.trim();
+                if (!mobile || !employeeName || !password) {
+                    showToast('请完整填写手机号、姓名和密码');
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = '登录中...';
+                fetch('/mobile/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mobile: mobile, employeeName: employeeName, password: password })
+                }).then(function (response) {
+                    return response.json();
+                }).then(function (result) {
+                    if (result.code !== 0) {
+                        showToast(result.msg || '登录失败');
+                        return;
+                    }
+                    var data = result.data || {};
+                    localStorage.setItem('mobileAuthToken', data.token || '');
+                    localStorage.setItem('employeeId', data.employeeId || '');
+                    localStorage.setItem('mobileResetRequired', data.resetRequired ? '1' : '0');
+                    window.location.href = data.resetRequired ? '/mobile/app-reset-password' : '/mobile/index';
+                }).catch(function () {
+                    showToast('网络异常，请稍后重试');
+                }).finally(function () {
+                    button.disabled = false;
+                    button.textContent = '登录';
+                });
+            });
+
+            function showToast(message) {
+                var toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.style.display = 'block';
+                clearTimeout(toast.timer);
+                toast.timer = setTimeout(function () {
+                    toast.style.display = 'none';
+                }, 2200);
+            }
+        })();
+    </script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+</body>
+</html>

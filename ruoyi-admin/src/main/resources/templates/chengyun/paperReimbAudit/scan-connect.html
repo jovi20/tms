@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>管理端扫码连接</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f4f6f8;
+            color: #1f2933;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        .page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 18px;
+        }
+        .panel {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            border: 1px solid #e5e9ef;
+            border-radius: 8px;
+            padding: 28px 22px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+            text-align: center;
+        }
+        .mark {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            border: 2px solid #2f80ed;
+            color: #2f80ed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .title {
+            margin: 0 0 10px;
+            font-size: 21px;
+            font-weight: 700;
+        }
+        .desc {
+            margin: 0 0 24px;
+            color: #667085;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .message {
+            display: none;
+            margin-bottom: 16px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            text-align: left;
+        }
+        .message.error {
+            display: block;
+            color: #b42318;
+            background: #fef3f2;
+            border: 1px solid #fecdca;
+        }
+        .message.success {
+            display: block;
+            color: #027a48;
+            background: #ecfdf3;
+            border: 1px solid #abefc6;
+        }
+        .button {
+            width: 100%;
+            height: 46px;
+            border: 0;
+            border-radius: 6px;
+            background: #2f80ed;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .button:disabled {
+            background: #9bbff3;
+        }
+        .link-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 46px;
+            border-radius: 6px;
+            background: #12b76a;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .hidden { display: none; }
+        .manager {
+            margin: 0 0 18px;
+            color: #475467;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <section class="panel" id="connectBox">
+            <div class="mark">连</div>
+            <h1 class="title">管理端扫码连接</h1>
+            <p class="desc">确认后，当前手机会和管理端生成二维码的管理人员账号关联，用于上传纸质报销单附件。</p>
+            <div id="messageBox" class="message"></div>
+            <button type="button" class="button" id="connectBtn" onclick="doConnect()">确认连接</button>
+        </section>
+
+        <section class="panel hidden" id="successBox">
+            <div class="mark">成</div>
+            <h1 class="title">连接成功</h1>
+            <p class="manager" id="successInfo"></p>
+            <a class="link-button" id="uploadLink" href="javascript:void(0)">开始上传附件</a>
+        </section>
+    </main>
+
+    <script th:inline="javascript">
+        var ctx = /*[[@{/}]]*/ '/';
+        var prefix = ctx + 'chengyun/paperReimbAudit/scan';
+        var connectionCode = [[${connectionCode}]];
+
+        function showMessage(text, type) {
+            var box = document.getElementById('messageBox');
+            box.className = 'message ' + (type || 'error');
+            box.textContent = text;
+        }
+
+        function doConnect() {
+            var btn = document.getElementById('connectBtn');
+            btn.disabled = true;
+            btn.textContent = '连接中...';
+
+            var body = new URLSearchParams();
+            body.append('connectionCode', connectionCode || '');
+
+            fetch(prefix + '/confirmConnect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: body.toString(),
+                credentials: 'same-origin'
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(result) {
+                if (result.code === 0) {
+                    document.getElementById('connectBox').classList.add('hidden');
+                    document.getElementById('successBox').classList.remove('hidden');
+                    document.getElementById('successInfo').textContent = '管理人员：' + (result.managerUserName || result.managerUserId || '');
+                    document.getElementById('uploadLink').href = prefix + '/upload?code=' + encodeURIComponent(connectionCode);
+                } else {
+                    showMessage(result.msg || '连接失败，请重新扫码');
+                    btn.disabled = false;
+                    btn.textContent = '确认连接';
+                }
+            })
+            .catch(function() {
+                showMessage('网络异常，请稍后重试');
+                btn.disabled = false;
+                btn.textContent = '确认连接';
+            });
+        }
+    </script>
+</body>
+</html>

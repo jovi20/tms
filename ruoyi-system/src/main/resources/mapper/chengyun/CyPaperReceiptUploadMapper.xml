@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyPaperReceiptUploadMapper">
+
+    <resultMap type="CyPaperReceiptUpload" id="CyPaperReceiptUploadResult">
+        <id     property="id"                  column="id" />
+        <result property="connectionId"        column="connection_id" />
+        <result property="managerUserId"       column="manager_user_id" />
+        <result property="managerUserName"     column="manager_user_name" />
+        <result property="receiptId"           column="receipt_id" />
+        <result property="reimbApplicationId"  column="reimb_application_id" />
+        <result property="status"              column="status" />
+        <result property="createTime"          column="create_time" />
+        <association property="receiptInfo" javaType="CyReceiptInfo">
+            <id     property="id"              column="r_id" />
+            <result property="companyId"       column="r_company_id" />
+            <result property="employeeId"      column="r_employee_id" />
+            <result property="employeeName"    column="r_employee_name" />
+            <result property="companyName"     column="r_company_name" />
+            <result property="dataSource"      column="r_data_source" />
+            <result property="receiptType"     column="r_receipt_type" />
+            <result property="receiptCategory" column="r_receipt_category" />
+            <result property="receiptIndustry" column="r_receipt_industry" />
+            <result property="verifyStatus"    column="r_verify_status" />
+            <result property="verifyTime"      column="r_verify_time" />
+            <result property="mailStatus"      column="r_mail_status" />
+            <result property="useStatus"       column="r_use_status" />
+            <result property="invoiceCode"     column="r_invoice_code" />
+            <result property="invoiceNumber"   column="r_invoice_number" />
+            <result property="invoiceDate"     column="r_invoice_date" />
+            <result property="amount"          column="r_amount" />
+            <result property="taxAmount"       column="r_tax_amount" />
+            <result property="totalAmount"     column="r_total_amount" />
+            <result property="sellerName"      column="r_seller_name" />
+            <result property="buyerName"       column="r_buyer_name" />
+            <result property="invoiceAddress"  column="r_invoice_address" />
+            <result property="imageUrl"        column="r_image_url" />
+            <result property="ocrData"         column="r_ocr_data" />
+            <result property="detailList"      column="r_detail_list" />
+            <result property="detailCount"     column="r_detail_count" />
+            <result property="status"          column="r_status" />
+            <result property="createBy"        column="r_create_by" />
+            <result property="createTime"      column="r_create_time" />
+            <result property="updateBy"        column="r_update_by" />
+            <result property="updateTime"      column="r_update_time" />
+            <result property="remark"          column="r_remark" />
+        </association>
+    </resultMap>
+
+    <sql id="selectUploadWithReceipt">
+        select u.id, u.connection_id, u.manager_user_id, u.manager_user_name, u.receipt_id,
+               u.reimb_application_id, u.status, u.create_time,
+               r.id r_id, r.company_id r_company_id, r.employee_id r_employee_id,
+               r.employee_name r_employee_name, r.company_name r_company_name,
+               r.data_source r_data_source,
+               r.receipt_type r_receipt_type, r.receipt_category r_receipt_category,
+               r.receipt_industry r_receipt_industry, r.verify_status r_verify_status,
+               r.verify_time r_verify_time, r.mail_status r_mail_status, r.use_status r_use_status,
+               r.invoice_code r_invoice_code, r.invoice_number r_invoice_number,
+               r.invoice_date r_invoice_date, r.amount r_amount, r.tax_amount r_tax_amount,
+               r.total_amount r_total_amount, r.seller_name r_seller_name, r.buyer_name r_buyer_name,
+               r.invoice_address r_invoice_address, r.image_url r_image_url, r.ocr_data r_ocr_data,
+               r.detail_list r_detail_list, r.detail_count r_detail_count, r.status r_status,
+               r.create_by r_create_by, r.create_time r_create_time,
+               r.update_by r_update_by, r.update_time r_update_time, r.remark r_remark
+        from t_cy_paper_receipt_upload u
+        left join t_cy_receipt_info r on r.id = u.receipt_id
+    </sql>
+
+    <insert id="insert" parameterType="CyPaperReceiptUpload">
+        insert into t_cy_paper_receipt_upload
+        (id, connection_id, manager_user_id, manager_user_name, receipt_id,
+         reimb_application_id, status, create_time)
+        values
+        (#{id}, #{connectionId}, #{managerUserId}, #{managerUserName}, #{receiptId},
+         #{reimbApplicationId}, #{status}, sysdate())
+    </insert>
+
+    <select id="selectPendingByConnectionId" resultMap="CyPaperReceiptUploadResult">
+        <include refid="selectUploadWithReceipt"/>
+        where u.connection_id = #{connectionId}
+        and u.status = '0'
+        order by u.create_time desc
+    </select>
+
+    <select id="selectByConnectionId" resultMap="CyPaperReceiptUploadResult">
+        <include refid="selectUploadWithReceipt"/>
+        where u.connection_id = #{connectionId}
+        order by u.create_time desc
+    </select>
+
+    <update id="bindApplicationByConnectionId">
+        update t_cy_paper_receipt_upload
+        set reimb_application_id = #{reimbApplicationId},
+            status = '1'
+        where connection_id = #{connectionId}
+        and status = '0'
+    </update>
+
+</mapper>

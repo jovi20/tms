@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyBankBranchMapper">
+
+    <resultMap type="CyBankBranchMatch" id="CyBankBranchMatchResult">
+        <result property="bankName" column="bank_name" />
+        <result property="paySysBankCode" column="pay_sys_bank_code" />
+        <result property="matchType" column="match_type" />
+    </resultMap>
+
+    <select id="selectExactByBankName" parameterType="String" resultMap="CyBankBranchMatchResult">
+        select BnkName as bank_name,
+               PaySysBnkCode as pay_sys_bank_code,
+               'exact' as match_type
+        from uf_ctrl_cqt_lhh
+        where BnkName = #{bankName}
+          and PaySysBnkCode is not null
+          and PaySysBnkCode != ''
+        limit 1
+    </select>
+
+    <select id="selectBestFuzzyByBankName" parameterType="String" resultMap="CyBankBranchMatchResult">
+        select BnkName as bank_name,
+               PaySysBnkCode as pay_sys_bank_code,
+               'fuzzy' as match_type
+        from uf_ctrl_cqt_lhh
+        where BnkName like concat('%', #{bankName}, '%')
+          and PaySysBnkCode is not null
+          and PaySysBnkCode != ''
+        order by case when BnkName like concat(#{bankName}, '%') then 0 else 1 end,
+                 char_length(BnkName) asc,
+                 BnkName asc
+        limit 1
+    </select>
+
+    <select id="selectBranchCandidates" resultMap="CyBankBranchMatchResult">
+        select BnkName as bank_name,
+               PaySysBnkCode as pay_sys_bank_code,
+               case
+                   when BnkName = #{keyword} then 'exact'
+                   when BnkName like concat(#{keyword}, '%') then 'prefix'
+                   when BnkName like concat('%', #{keyword}, '%') then 'fuzzy'
+                   else 'fuzzy'
+               end as match_type
+        from uf_ctrl_cqt_lhh
+        where (
+            BnkName like concat('%', #{keyword}, '%')
+            <if test="keywordChars != null and keywordChars.size() > 0">
+                or (
+                    <foreach collection="keywordChars" item="keywordChar" separator=" and ">
+                        BnkName like concat('%', #{keywordChar}, '%')
+                    </foreach>
+                )
+            </if>
+        )
+          and PaySysBnkCode is not null
+          and PaySysBnkCode != ''
+        order by case
+                    when BnkName = #{keyword} then 0
+                    when BnkName like concat(#{keyword}, '%') then 1
+                    when BnkName like concat('%', #{keyword}, '%') then 2
+                    else 3
+                 end,
+                 char_length(BnkName) asc,
+                 BnkName asc,
+                 PaySysBnkCode asc
+        limit #{limit}
+    </select>
+
+    <select id="selectExactByBankNameAndCode" resultMap="CyBankBranchMatchResult">
+        select BnkName as bank_name,
+               PaySysBnkCode as pay_sys_bank_code,
+               'exact' as match_type
+        from uf_ctrl_cqt_lhh
+        where BnkName = #{bankName}
+          and PaySysBnkCode = #{paySysBankCode}
+          and PaySysBnkCode is not null
+          and PaySysBnkCode != ''
+        limit 1
+    </select>
+</mapper>

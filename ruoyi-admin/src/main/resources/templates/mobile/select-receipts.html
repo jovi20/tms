@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>选择票据</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        /* 头部 */
+        .header {
+            background: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .back-btn {
+            font-size: 24px;
+            color: #333;
+            text-decoration: none;
+            padding: 0 8px;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+            text-align: center;
+        }
+
+        .select-all-btn {
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* 内容区域 */
+        .content {
+            padding: 12px;
+            padding-bottom: 80px;
+        }
+
+        /* 票据卡片 */
+        .receipt-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .receipt-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            flex-shrink: 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .receipt-checkbox.checked {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+        }
+
+        .receipt-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .receipt-info {
+            flex: 1;
+        }
+
+        .receipt-type {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 6px;
+        }
+
+        .receipt-detail {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .receipt-amount {
+            font-size: 16px;
+            font-weight: 600;
+            color: #667eea;
+            margin-top: 8px;
+        }
+
+        .receipt-industry-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        .receipt-thumbnail {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid #f0f0f0;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .receipt-thumbnail:hover {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        /* 底部操作栏 */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            background: white;
+            padding: 12px 16px;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .selected-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .selected-count {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .confirm-btn {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .confirm-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        /* Toast 提示框 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 16px 28px;
+            border-radius: 12px;
+            font-size: 15px;
+            z-index: 100000;
+            max-width: 80%;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            animation: toastFadeIn 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes toastFadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        /* 加载状态 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 图片预览弹窗 */
+        .image-preview-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 200000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .image-preview-container {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-preview-close {
+            position: absolute;
+            top: -50px;
+            right: 0;
+            color: white;
+            font-size: 36px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .image-preview-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 80vh;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <a href="/mobile/travel-apply" class="back-btn" onclick="MobileNav.goBack('/mobile/travel-apply'); return false;">←</a>
+            <h1>选择票据</h1>
+            <button class="select-all-btn" onclick="toggleSelectAll()">全选</button>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content" id="receiptList">
+            <div class="loading">
+                <div class="spinner"></div>
+                <div>加载中...</div>
+            </div>
+        </div>
+
+        <!-- 底部操作栏 -->
+        <div class="bottom-bar">
+            <div class="selected-info">
+                已选 <span class="selected-count" id="selectedCount">0</span> 张
+            </div>
+            <button class="confirm-btn" id="confirmBtn" onclick="confirmSelection()" disabled>确定</button>
+        </div>
+    </div>
+
+    <!-- 图片预览弹窗 -->
+    <div class="image-preview-overlay" id="imagePreview" style="display: none;" onclick="closeImagePreview()">
+        <div class="image-preview-container">
+            <img class="preview-image" id="previewImg" src="" alt="票据预览">
+        </div>
+    </div>
+
+    <script src="/mobile/js/mobile-auth.js"></script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+    <script>
+        // 从 URL 获取参数
+        const urlParams = new URLSearchParams(window.location.search);
+        const categoryCode = urlParams.get('categoryCode');
+        const reimbType = urlParams.get('reimbType');
+        const employeeId = localStorage.getItem('employeeId');
+
+        // 已选中的票据ID列表
+        let selectedReceiptIds = [];
+        let allReceipts = [];
+
+        // 页面加载时获取票据列表
+        window.addEventListener('DOMContentLoaded', loadReceipts);
+
+        // 加载票据列表
+        async function loadReceipts() {
+            try {
+                // 传递类目编码参数进行筛选
+                const url = `/mobile/reimb/getPendingReceipts?employeeId=${employeeId}&categoryCode=${categoryCode || ''}`;
+                const response = await fetch(url);
+                const result = await response.json();
+
+                if (result.code === 0 && result.data) {
+                    allReceipts = result.data;
+                    renderReceipts(result.data);
+                } else {
+                    document.getElementById('receiptList').innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📄</div>
+                            <div>暂无可选择的票据</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('加载票据列表失败:', error);
+                document.getElementById('receiptList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">❌</div>
+                        <div>加载失败，请重试</div>
+                    </div>
+                `;
+            }
+        }
+
+        // 渲染票据列表
+        function renderReceipts(receipts) {
+            const receiptList = document.getElementById('receiptList');
+            
+            if (!receipts || receipts.length === 0) {
+                receiptList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📄</div>
+                        <div>暂无可选择的票据</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            receipts.forEach(receipt => {
+                const receiptTypeMap = {
+                    '1': '增值税专用发票',
+                    '2': '增值税普通发票',
+                    '3': '增值税电子普通发票',
+                    '4': '增值税电子专用发票',
+                    '5': '火车票',
+                    '6': '机票',
+                    '998': '其他票据'
+                };
+
+                // 票据行业字典
+                const receiptIndustryMap = {
+                    '1': '酒店',
+                    '3': '交通',
+                    '2': '其他'
+                };
+
+                const typeName = receiptTypeMap[receipt.receiptType] || '未知类型';
+                const amount = receipt.totalAmount || receipt.amount || 0;
+                const isOtherReceipt = receipt.receiptType === '998';
+                
+                // 获取票据行业
+                let receiptIndustry = receipt.receiptIndustry || '2';  // 默认其他
+                const industryName = receiptIndustryMap[receiptIndustry] || '其他';
+
+                html += `
+                    <div class="receipt-card" data-id="${receipt.id}">
+                        <div class="receipt-checkbox" onclick="toggleReceipt('${receipt.id}')"></div>
+                        <div class="receipt-info">
+                            <div class="receipt-type">
+                                ${typeName}
+                                <span class="receipt-industry-tag">${industryName}</span>
+                            </div>
+                            <div class="receipt-detail">号码：${receipt.invoiceNumber || '无'}</div>
+                            <div class="receipt-detail">日期：${formatDate(receipt.invoiceDate)}</div>
+                            ${receipt.sellerName ? `<div class="receipt-detail">销方：${receipt.sellerName}</div>` : ''}
+                            <div class="receipt-amount">¥${parseFloat(amount).toFixed(2)}</div>
+                        </div>
+                `;
+
+                // 如果是其他票据，显示缩略图
+                if (isOtherReceipt && receipt.imageUrl) {
+                    html += `
+                        <img class="receipt-thumbnail" src="${receipt.imageUrl}" alt="票据图片" onclick="previewImage('${receipt.imageUrl}')">
+                    `;
+                }
+
+                html += `</div>`;
+            });
+
+            receiptList.innerHTML = html;
+        }
+
+        // 预览图片
+        function previewImage(imageUrl) {
+            const preview = document.getElementById('imagePreview');
+            const previewImg = document.getElementById('previewImg');
+            previewImg.src = imageUrl;
+            preview.style.display = 'flex';
+            document.body.style.overflow = 'hidden';  // 禁止背景滚动
+        }
+
+        // 关闭图片预览
+        function closeImagePreview() {
+            const preview = document.getElementById('imagePreview');
+            preview.style.display = 'none';
+            document.body.style.overflow = '';  // 恢复滚动
+        }
+
+        // 切换票据选中状态
+        function toggleReceipt(receiptId) {
+            const index = selectedReceiptIds.indexOf(receiptId);
+            const checkbox = document.querySelector(`.receipt-card[data-id="${receiptId}"] .receipt-checkbox`);
+            
+            if (index > -1) {
+                // 取消选中
+                selectedReceiptIds.splice(index, 1);
+                checkbox.classList.remove('checked');
+            } else {
+                // 选中
+                selectedReceiptIds.push(receiptId);
+                checkbox.classList.add('checked');
+            }
+            
+            updateSelectedCount();
+        }
+
+        // 全选/取消全选
+        function toggleSelectAll() {
+            const allCheckboxes = document.querySelectorAll('.receipt-checkbox');
+            
+            if (selectedReceiptIds.length === allReceipts.length) {
+                // 取消全选
+                selectedReceiptIds = [];
+                allCheckboxes.forEach(cb => cb.classList.remove('checked'));
+            } else {
+                // 全选
+                selectedReceiptIds = allReceipts.map(r => r.id);
+                allCheckboxes.forEach(cb => cb.classList.add('checked'));
+            }
+            
+            updateSelectedCount();
+        }
+
+        // 更新选中数量
+        function updateSelectedCount() {
+            document.getElementById('selectedCount').textContent = selectedReceiptIds.length;
+            document.getElementById('confirmBtn').disabled = selectedReceiptIds.length === 0;
+        }
+
+        // 确认选择
+        function confirmSelection() {
+            if (selectedReceiptIds.length === 0) {
+                showToast('请至少选择一张票据');
+                return;
+            }
+
+            // 获取选中票据的完整信息
+            const selectedReceipts = allReceipts.filter(r => selectedReceiptIds.includes(r.id));
+            
+            // 保存到 localStorage
+            const storageKey = `selected_receipts_${categoryCode}`;
+            localStorage.setItem(storageKey, JSON.stringify(selectedReceipts));
+
+            // 返回业务来源页，只传递类目编码
+            const returnUrl = MobileNav.currentReturnUrl('/mobile/travel-apply');
+            window.location.href = returnUrl;
+        }
+
+        // 格式化日期
+        function formatDate(dateStr) {
+            if (!dateStr) return '无';
+            const date = new Date(dateStr);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Toast 提示
+        function showToast(message, duration = 2000) {
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+    </script>
+</body>
+</html>

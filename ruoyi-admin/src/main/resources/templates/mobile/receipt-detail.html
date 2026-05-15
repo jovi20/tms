@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>票据详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding-bottom: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .back-btn {
+            font-size: 24px;
+            cursor: pointer;
+            text-decoration: none;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        /* 内容区域 */
+        .content {
+            padding: 16px;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        /* 信息行 */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-size: 14px;
+            color: #999;
+            flex-shrink: 0;
+            margin-right: 10px;
+        }
+
+        .info-value {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .info-value.amount {
+            color: #f5576c;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* 状态标签 */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.success {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+
+        .status-badge.warning {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .status-badge.danger {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        .status-badge.info {
+            background: #e3f2fd;
+            color: #2196f3;
+        }
+
+        /* 发票图片 */
+        .invoice-image {
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        /* 明细表格 */
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .detail-table th {
+            background: #f5f5f5;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .detail-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #333;
+        }
+
+        .detail-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 操作按钮 */
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .action-btn.primary:hover {
+            opacity: 0.9;
+        }
+
+        .action-btn.danger {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        .action-btn.danger:hover {
+            background: #ffe0e0;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 加载状态 */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        /* Toast 提示框 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10000;
+            max-width: 80%;
+            text-align: center;
+            animation: toastFadeIn 0.3s ease;
+        }
+
+        @keyframes toastFadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        /* 空数据 */
+        .empty-data {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        /* 问号提示图标 */
+        .help-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            color: #666;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 6px;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            vertical-align: middle;
+        }
+
+        .help-icon:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        /* 悬浮提示框 */
+        .tooltip {
+            position: fixed;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+            min-width: 150px;
+            max-width: 320px;
+            z-index: 99999;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            animation: tooltipFadeIn 0.2s ease;
+            word-wrap: break-word;
+            white-space: normal;
+            pointer-events: none;
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+        }
+
+        .tooltip.tooltip-top::after {
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 6px 6px 0 6px;
+            border-color: rgba(0, 0, 0, 0.85) transparent transparent transparent;
+        }
+
+        .tooltip.tooltip-bottom::after {
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 6px 6px 6px;
+            border-color: transparent transparent rgba(0, 0, 0, 0.85) transparent;
+        }
+
+        @keyframes tooltipFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <a href="/mobile/ticket-wallet" class="back-btn" onclick="MobileNav.goBack('/mobile/ticket-wallet'); return false;">←</a>
+            <h1>票据详情</h1>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content" id="content">
+            <div class="loading">加载中...</div>
+        </div>
+    </div>
+
+    <script src="/mobile/js/mobile-auth.js"></script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+    <script>
+        // 字典映射
+        const receiptTypeDict = {
+            '1': '增值税专用发票',
+            '2': '增值税普通发票',
+            '3': '增值税电子普通发票',
+            '4': '增值税电子专用发票',
+            '5': '火车票',
+            '6': '飞机票',
+            '7': '出租车票',
+            '999': '其他'
+        };
+
+        const useStatusDict = {
+            '0': { text: '待报销', class: 'warning' },
+            '1': { text: '已报销', class: 'success' },
+            '2': { text: '异常票据', class: 'danger' }
+        };
+
+        const verifyStatusDict = {
+            '0': { text: '待验真', class: 'warning' },
+            '1': { text: '已验真', class: 'success' },
+            '2': { text: '验真失败', class: 'danger' },
+            '3': { text: '收到纸质票', class: 'info' }
+        };
+        
+        // 邮寄状态字典
+        const mailStatusDict = {
+            '0': '未邮寄',
+            '1': '已邮寄'
+        };
+
+        // 获取URL参数
+        function getUrlParam(name) {
+            const reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)');
+            const r = window.location.search.substr(1).match(reg);
+            if (r != null) return decodeURIComponent(r[2]);
+            return null;
+        }
+
+        // 加载票据详情
+        async function loadReceiptDetail() {
+            const receiptId = getUrlParam('id');
+            console.log('票据ID:', receiptId);
+            
+            if (!receiptId) {
+                document.getElementById('content').innerHTML = '<div class="empty-data">票据ID不存在</div>';
+                return;
+            }
+
+            try {
+                const response = await fetch('/mobile/receipt/detailData?id=' + receiptId);
+                const result = await response.json();
+                console.log('接口返回:', result);
+
+                if (result.code === 0) {
+                    console.log('票据数据:', result.data);
+                    renderDetail(result.data);
+                } else {
+                    document.getElementById('content').innerHTML = '<div class="empty-data">' + (result.msg || '加载失败') + '</div>';
+                }
+            } catch (error) {
+                console.error('加载失败:', error);
+                document.getElementById('content').innerHTML = '<div class="empty-data">加载失败，请重试</div>';
+            }
+        }
+
+        // 渲染详情
+        function renderDetail(data) {
+            console.log('开始渲染详情，数据:', data);
+            
+            if (!data || !data.basic) {
+                console.error('数据格式错误:', data);
+                document.getElementById('content').innerHTML = '<div class="empty-data">数据格式错误</div>';
+                return;
+            }
+            
+            const basic = data.basic;
+            const ocrData = data.ocrData || {};
+            const detailList = data.detailList || [];
+            
+            console.log('基本信息:', basic);
+            console.log('OCR数据:', ocrData);
+            console.log('明细列表:', detailList);
+            
+            // 判断是否为发票类型
+            const isInvoice = basic.receiptType !== '998' && basic.receiptType !== '999';
+            
+            // 票据类型显示
+            let typeName = '';
+            if (isInvoice) {
+                typeName = receiptTypeDict[basic.receiptType] || '未知类型';
+            } else {
+                typeName = '其他票据';
+            }
+            
+            const useStatus = useStatusDict[basic.useStatus] || useStatusDict['0'];
+            const verifyStatus = verifyStatusDict[basic.verifyStatus] || verifyStatusDict['0'];
+            const invoiceDate = formatDate(basic.invoiceDate);
+            const createTime = formatDateTime(basic.createTime);
+
+            let html = '';
+
+            // 基本信息卡片
+            html += `
+                <div class="card">
+                    <div class="card-title">基本信息</div>
+                    <div class="info-row">
+                        <span class="info-label">票据类型</span>
+                        <span class="info-value">${typeName}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">使用状态</span>
+                        <span class="info-value"><span class="status-badge ${useStatus.class}">${useStatus.text}</span></span>
+                    </div>
+            `;
+            
+            // 只有发票才显示验真状态
+            if (isInvoice) {
+                html += `
+                    <div class="info-row">
+                        <span class="info-label">验真状态</span>
+                        <span class="info-value"><span class="status-badge ${verifyStatus.class}">${verifyStatus.text}</span></span>
+                    </div>
+                `;
+            }
+            
+            // 邮寄状态（未验真的发票和其他票据显示）
+            const needMailStatus = !isInvoice || (basic.verifyStatus !== '1' && basic.verifyStatus !== '3');
+            if (needMailStatus) {
+                const mailStatusText = mailStatusDict[basic.mailStatus] || mailStatusDict['0'];
+                html += `
+                    <div class="info-row">
+                        <span class="info-label">邮寄状态</span>
+                        <span class="info-value" style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
+                            ${mailStatusText}
+                            <span class="help-icon" data-tooltip="非发票类型票据，如是纸质票据请在报销时邮寄到企业进行验真。">?</span>
+                        </span>
+                    </div>
+                `;
+            }
+            
+            // 号码标签（发票/票据）
+            const numberLabel = isInvoice ? '发票号码' : '票据号码';
+            
+            html += `
+                    <div class="info-row">
+                        <span class="info-label">${numberLabel}</span>
+                        <span class="info-value">${basic.invoiceNumber || '-'}</span>
+                    </div>
+            `;
+            
+            // 发票特有信息
+            if (isInvoice) {
+                html += `
+                    <div class="info-row">
+                        <span class="info-label">发票代码</span>
+                        <span class="info-value">${basic.invoiceCode || '-'}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">开票日期</span>
+                        <span class="info-value">${invoiceDate}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">价税合计</span>
+                        <span class="info-value amount">￥${formatAmount(basic.totalAmount)}</span>
+                    </div>
+                </div>
+            `;
+            } else {
+                // 其他票据
+                html += `
+                    <div class="info-row">
+                        <span class="info-label">上传时间</span>
+                        <span class="info-value">${createTime}</span>
+                    </div>
+                </div>
+            `;
+            }
+
+            // 判断是否为火车票类型（5）或机票类型（6）
+            const isTrainTicket = basic.receiptType === '5';
+            const isFlightTicket = basic.receiptType === '6';
+            const isTransportTicket = isTrainTicket || isFlightTicket;
+            
+            // 金额信息卡片（仅非交通类发票显示）
+            if (isInvoice && !isTransportTicket) {
+                html += `
+                    <div class="card">
+                        <div class="card-title">金额信息</div>
+                        <div class="info-row">
+                            <span class="info-label">不含税金额</span>
+                            <span class="info-value">￥${formatAmount(basic.amount)}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">税额</span>
+                            <span class="info-value">￥${formatAmount(basic.taxAmount)}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">价税合计</span>
+                            <span class="info-value amount">￥${formatAmount(basic.totalAmount)}</span>
+                        </div>
+                        ${ocrData.otherTax ? `
+                        <div class="info-row">
+                            <span class="info-label">其他税费</span>
+                            <span class="info-value">￥${formatAmount(ocrData.otherTax)}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // 交易方信息卡片（仅发票显示）
+            if (isInvoice) {
+                html += `
+                    <div class="card">
+                        <div class="card-title">交易方信息</div>
+                        <div class="info-row">
+                            <span class="info-label">销方名称</span>
+                            <span class="info-value">${basic.sellerName || '-'}</span>
+                        </div>
+                        ${ocrData.sellerTaxNo ? `
+                        <div class="info-row">
+                            <span class="info-label">销方税号</span>
+                            <span class="info-value">${ocrData.sellerTaxNo}</span>
+                        </div>
+                        ` : ''}
+                        ${ocrData.sellerAddrTel ? `
+                        <div class="info-row">
+                            <span class="info-label">销方地址电话</span>
+                            <span class="info-value">${ocrData.sellerAddrTel}</span>
+                        </div>
+                        ` : ''}
+                        <div class="info-row">
+                            <span class="info-label">购方名称</span>
+                            <span class="info-value">${basic.buyerName || '-'}</span>
+                        </div>
+                        ${ocrData.purchaserTaxNo ? `
+                        <div class="info-row">
+                            <span class="info-label">购方税号</span>
+                            <span class="info-value">${ocrData.purchaserTaxNo}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // 行程信息卡片（仅发票显示）
+            if (isInvoice && (ocrData.drawer || ocrData.trainNumber || ocrData.leaveCity)) {
+                html += `
+                    <div class="card">
+                        <div class="card-title">行程信息</div>
+                        ${ocrData.drawer ? `
+                        <div class="info-row">
+                            <span class="info-label">乘车人/乘机人</span>
+                            <span class="info-value">${ocrData.drawer}</span>
+                        </div>
+                        ` : ''}
+                        ${ocrData.idNum ? `
+                        <div class="info-row">
+                            <span class="info-label">身份证号</span>
+                            <span class="info-value">${ocrData.idNum}</span>
+                        </div>
+                        ` : ''}
+                        ${ocrData.trainNumber ? `
+                        <div class="info-row">
+                            <span class="info-label">车次/航班号</span>
+                            <span class="info-value">${ocrData.trainNumber}</span>
+                        </div>
+                        ` : ''}
+                        ${ocrData.leaveCity ? `
+                        <div class="info-row">
+                            <span class="info-label">出发地</span>
+                            <span class="info-value">${ocrData.leaveCity}</span>
+                        </div>
+                        ` : ''}
+                        ${ocrData.arriveCity ? `
+                        <div class="info-row">
+                            <span class="info-label">目的地</span>
+                            <span class="info-value">${ocrData.arriveCity}</span>
+                        </div>
+                        ` : ''}
+                        ${ocrData.trainSeat ? `
+                        <div class="info-row">
+                            <span class="info-label">座位等级</span>
+                            <span class="info-value">${ocrData.trainSeat}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            // 发票明细（仅发票显示）
+            if (isInvoice && detailList && detailList.length > 0) {
+                html += `
+                    <div class="card">
+                        <div class="card-title">发票明细（共${detailList.length}项）</div>
+                        <table class="detail-table">
+                            <thead>
+                                <tr>
+                                    <th>商品名称</th>
+                                    <th>金额</th>
+                                    <th>税率</th>
+                                    <th>税额</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                detailList.forEach(item => {
+                    html += `
+                        <tr>
+                            <td>${item.commodityName || item.projectName || '-'}</td>
+                            <td>${formatAmount(item.totalAmount || item.amount)}</td>
+                            <td>${item.taxRate ? formatTaxRate(item.taxRate) : '-'}</td>
+                            <td>${formatAmount(item.tax)}</td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            // 票据图片
+            if (basic.imageUrl) {
+                html += `
+                    <div class="card">
+                        <div class="card-title">票据图片</div>
+                        <img src="${basic.imageUrl}" alt="票据图片" class="invoice-image" onclick="window.open('${basic.imageUrl}')">
+                    </div>
+                `;
+            }
+
+            // 其他信息
+            html += `
+                <div class="card">
+                    <div class="card-title">其他信息</div>
+                    <div class="info-row">
+                        <span class="info-label">上传时间</span>
+                        <span class="info-value">${createTime}</span>
+                    </div>
+                    ${basic.remark ? `
+                    <div class="info-row">
+                        <span class="info-label">备注</span>
+                        <span class="info-value">${basic.remark}</span>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+
+            // 验真按钮（仅对未验真的发票显示，包括火车票）
+            if (isInvoice && basic.verifyStatus !== '1' && basic.verifyStatus !== '3') {
+                html += `
+                    <button class="action-btn primary" onclick="validateInvoice('${basic.id}')">
+                        ${basic.verifyStatus === '2' ? '重新验真' : '立即验真'}
+                    </button>
+                `;
+            }
+
+            if (basic.verifyStatus === '2') {
+                html += `
+                    <button class="action-btn danger" onclick="deleteFailedReceipt('${basic.id}')">
+                        删除票据
+                    </button>
+                `;
+            }
+
+            document.getElementById('content').innerHTML = html;
+        }
+
+        // 发票验真
+        async function validateInvoice(receiptId) {
+            if (!confirm('确定要进行发票验真吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/mobile/receipt/validate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'receiptId=' + receiptId
+                });
+
+                const result = await response.json();
+
+                if (result.code === 0) {
+                    showToast('验真成功！');
+                    setTimeout(() => {
+                        loadReceiptDetail(); // 重新加载详情
+                    }, 1500);
+                } else {
+                    showToast('验真失败：' + (result.msg || '未知错误'));
+                }
+            } catch (error) {
+                console.error('验真失败:', error);
+                showToast('验真失败，请重试');
+            }
+        }
+
+        async function deleteFailedReceipt(receiptId) {
+            if (!confirm('确定要删除这张验真失败的票据吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/mobile/receipt/deleteFailed', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'receiptId=' + receiptId
+                });
+                const result = await response.json();
+                if (result.code === 0) {
+                    showToast('删除成功');
+                    setTimeout(() => {
+                        MobileNav.goBack('/mobile/ticket-wallet');
+                    }, 800);
+                } else {
+                    showToast(result.msg || '删除失败');
+                }
+            } catch (error) {
+                console.error('删除票据失败:', error);
+                showToast('删除失败，请重试');
+            }
+        }
+
+        // 格式化日期
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            return dateStr.substring(0, 10);
+        }
+
+        // 格式化日期时间
+        function formatDateTime(dateTimeStr) {
+            if (!dateTimeStr) return '-';
+            return dateTimeStr.substring(0, 19).replace('T', ' ');
+        }
+
+        // 格式化金额
+        function formatAmount(amount) {
+            if (!amount && amount !== 0) return '0.00';
+            return parseFloat(amount).toFixed(2);
+        }
+        
+        // 格式化税率（智能判断是小数还是百分比）
+        function formatTaxRate(taxRate) {
+            if (!taxRate && taxRate !== 0) return '-';
+            
+            const rate = parseFloat(taxRate);
+            if (isNaN(rate)) return '-';
+            
+            // 如果税率小于1，认为是小数形式（如 0.09），需要乘以100
+            // 如果税率大于等于1，认为是百分比形式（如 9），直接使用
+            if (rate < 1) {
+                return (rate * 100).toFixed(0) + '%';
+            } else {
+                return rate.toFixed(0) + '%';
+            }
+        }
+        
+        // 显示悬浮提示框
+        let currentTooltip = null;
+        
+        function showTooltip(element, text) {
+            // 移除已存在的提示框
+            if (currentTooltip) {
+                currentTooltip.remove();
+            }
+            
+            const rect = element.getBoundingClientRect();
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = text;
+            
+            // 先添加到DOM以获取实际尺寸
+            document.body.appendChild(tooltip);
+            const tooltipRect = tooltip.getBoundingClientRect();
+            const tooltipWidth = tooltipRect.width;
+            const tooltipHeight = tooltipRect.height;
+            
+            // 计算位置：优先在上方显示，空间不足则在下方
+            const margin = 10; // 与元素的间距
+            let top, left;
+            let positionClass = 'tooltip-top';
+            
+            // 检查上方空间是否足够
+            const spaceAbove = rect.top - margin;
+            const spaceBelow = window.innerHeight - rect.bottom - margin;
+            
+            if (spaceAbove >= tooltipHeight) {
+                // 在上方显示
+                top = rect.top - tooltipHeight - margin;
+                positionClass = 'tooltip-top';
+            } else if (spaceBelow >= tooltipHeight) {
+                // 在下方显示
+                top = rect.bottom + margin;
+                positionClass = 'tooltip-bottom';
+            } else {
+                // 上下都不够，选择空间较大的一侧
+                if (spaceAbove > spaceBelow) {
+                    top = Math.max(margin, rect.top - tooltipHeight - margin);
+                    positionClass = 'tooltip-top';
+                } else {
+                    top = Math.min(window.innerHeight - tooltipHeight - margin, rect.bottom + margin);
+                    positionClass = 'tooltip-bottom';
+                }
+            }
+            
+            // 水平居中于元素
+            left = rect.left + (rect.width / 2) - (tooltipWidth / 2);
+            
+            // 确保不超出左右边界
+            const screenWidth = window.innerWidth;
+            if (left < margin) {
+                left = margin;
+            } else if (left + tooltipWidth > screenWidth - margin) {
+                left = screenWidth - tooltipWidth - margin;
+            }
+            
+            tooltip.style.top = top + 'px';
+            tooltip.style.left = left + 'px';
+            tooltip.classList.add(positionClass);
+            
+            currentTooltip = tooltip;
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                if (tooltip.parentNode) {
+                    tooltip.remove();
+                    currentTooltip = null;
+                }
+            }, 3000);
+            
+            // 点击其他地方关闭
+            setTimeout(() => {
+                document.addEventListener('click', function closeTooltip() {
+                    if (tooltip.parentNode) {
+                        tooltip.remove();
+                        currentTooltip = null;
+                    }
+                    document.removeEventListener('click', closeTooltip);
+                });
+            }, 100);
+        }
+        
+        // 事件委托处理问号图标点击
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('help-icon')) {
+                e.stopPropagation();
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                const text = e.target.getAttribute('data-tooltip');
+                if (text) {
+                    showTooltip(e.target, text);
+                }
+                return false;
+            }
+        }, true);  // 使用捕获阶段
+
+        // 页面加载时获取数据
+        window.addEventListener('DOMContentLoaded', loadReceiptDetail);
+        
+        // Toast 提示
+        function showToast(message, duration = 2000) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+    </script>
+</body>
+</html>

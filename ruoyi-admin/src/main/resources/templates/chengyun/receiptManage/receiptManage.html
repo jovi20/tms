@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('票据管理')" />
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="formId">
+                    <div class="select-list">
+                        <ul>
+                            <li>
+                                <label>验真状态：</label>
+                                <select name="verifyStatus">
+                                    <option value="">全部</option>
+                                    <option value="0">未验真</option>
+                                    <option value="1">已验真</option>
+                                    <option value="3">收到纸质票</option>
+                                    <option value="2">验真失败</option>
+                                </select>
+                            </li>
+                            <li>
+                                <label>员工姓名：</label>
+                                <input type="text" name="employeeName" />
+                            </li>
+                            <li>
+                                <label>企业名称：</label>
+                                <input type="text" name="companyName" />
+                            </li>
+                            <li>
+                                <label>票据号码：</label>
+                                <input type="text" name="invoiceNumber" />
+                            </li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade cy-image-preview-modal" id="receiptImageModal" tabindex="-1" role="dialog" aria-labelledby="receiptImageLabel">
+        <div class="modal-dialog modal-lg" role="document" style="margin: 30px auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="receiptImageLabel">票据图片</h4>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 20px;">
+                    <img id="receiptImage" src="" alt="票据图片" style="max-width: 100%; max-height: 80vh; object-fit: contain;" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var prefix = ctx + "chengyun/receiptManage";
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                modalName: "票据",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'invoiceNumber',
+                    title: '票据号码'
+                },
+                {
+                    field: 'employeeName',
+                    title: '员工姓名'
+                },
+                {
+                    field: 'companyName',
+                    title: '企业名称'
+                },
+                {
+                    field: 'totalAmount',
+                    title: '金额',
+                    formatter: function(value) {
+                        return value == null ? '-' : '￥' + parseFloat(value).toFixed(2);
+                    }
+                },
+                {
+                    field: 'verifyStatus',
+                    title: '验真状态',
+                    formatter: function(value) {
+                        if (value === '1') return '<span class="badge badge-success">已验真</span>';
+                        if (value === '2') return '<span class="badge badge-danger">验真失败</span>';
+                        if (value === '3') return '<span class="badge badge-info">收到纸质票</span>';
+                        return '<span class="badge badge-warning">未验真</span>';
+                    }
+                },
+                {
+                    field: 'createTime',
+                    title: '上传时间'
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    formatter: function(value, row) {
+                        return '<a class="btn btn-info btn-xs" href="javascript:void(0)" onclick="previewImage(\'' + (row.imageUrl || '') + '\')"><i class="fa fa-image"></i>查看票据</a>';
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function previewImage(imageUrl) {
+            if (window.CyImagePreview) {
+                window.CyImagePreview.open(imageUrl);
+                return;
+            }
+            if (!imageUrl) {
+                $.modal.msgWarning('暂无票据图片');
+                return;
+            }
+            $('#receiptImage').attr('src', imageUrl);
+            $('#receiptImageModal').modal('show');
+        }
+    </script>
+</body>
+</html>

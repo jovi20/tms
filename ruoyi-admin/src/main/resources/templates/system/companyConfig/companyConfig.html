@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('企业配置')" />
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="formId">
+                    <div class="select-list">
+                        <ul>
+                            <li>
+                                <label>企业名称：</label>
+                                <input type="text" name="companyName" />
+                            </li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="accountModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg" role="document" style="width: 90%; max-width: 1000px;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title"><span id="accountCompanyName"></span> - 登录账号</h4>
+                </div>
+                <div class="modal-body">
+                    <form class="form-inline" id="accountForm" style="margin-bottom: 12px;">
+                        <input type="hidden" id="accountCompanyId" name="companyId" />
+                        <div class="form-group">
+                            <input type="text" class="form-control" id="loginName" name="loginName" placeholder="登录账号" />
+                        </div>
+                        <div class="form-group">
+                            <input type="password" class="form-control" id="password" name="password" placeholder="密码" />
+                        </div>
+                        <div class="form-group">
+                            <input type="text" class="form-control" id="userName" name="userName" placeholder="联系人" />
+                        </div>
+                        <div class="form-group">
+                            <input type="text" class="form-control" id="mobile" name="mobile" placeholder="手机号" />
+                        </div>
+                        <div class="form-group">
+                            <input type="text" class="form-control" id="email" name="email" placeholder="通知邮箱（必填）" />
+                        </div>
+                        <a class="btn btn-success" onclick="addAccount()"><i class="fa fa-plus"></i> 新增账号</a>
+                    </form>
+                    <table id="account-table"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resetPasswordModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title">重置密码</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="resetAccountId" />
+                    <div class="form-group">
+                        <label>新密码</label>
+                        <input type="password" class="form-control" id="resetPassword" placeholder="请输入新密码" autocomplete="new-password" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitResetPassword()">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="emailModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title">修改通知邮箱</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="emailAccountId" />
+                    <div class="form-group">
+                        <label>登录账号</label>
+                        <input type="text" class="form-control" id="emailLoginName" readonly />
+                    </div>
+                    <div class="form-group">
+                        <label>通知邮箱</label>
+                        <input type="text" class="form-control" id="emailInput" placeholder="请输入通知邮箱" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAccountEmail()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="taxRateModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title"><span id="taxRateCompanyName"></span> - 税率配置</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="taxRateCompanyId" />
+                    <div class="form-group">
+                        <label>企业税率（%）</label>
+                        <input type="number" class="form-control" id="taxRateInput" placeholder="请输入税率，如6.00表示6%" step="0.01" min="0" max="100" />
+                        <span class="help-block m-b-none"><i class="fa fa-info-circle"></i> 输入0-100之间的数值，如6表示6%，13表示13%，留空表示不设置</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveTaxRate()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="createFieldModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title"><span id="createFieldCompanyName"></span> - 新建报销字段</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="createFieldCompanyId" />
+                    <div class="checkbox">
+                        <label>
+                            <input type="checkbox" id="showProjectNameInput" value="1"> 项目名称
+                        </label>
+                    </div>
+                    <div class="checkbox">
+                        <label>
+                            <input type="checkbox" id="showProjectCodeInput" value="1"> 项目编号
+                        </label>
+                    </div>
+                    <div class="checkbox">
+                        <label>
+                            <input type="checkbox" id="showLoanAmountInput" value="1"> 借款金额
+                        </label>
+                    </div>
+                    <span class="help-block m-b-none"><i class="fa fa-info-circle"></i> 未勾选字段将在员工移动端新建/重新提交差旅报销时隐藏。</span>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCreateFields()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var prefix = ctx + "system/companyConfig";
+
+        $(function() {
+            var options = {
+                url: prefix + "/list",
+                modalName: "企业配置",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'id',
+                    title: '企业ID',
+                    visible: false
+                },
+                {
+                    field: 'companyName',
+                    title: '企业名称'
+                },
+                {
+                    field: 'subjectName',
+                    title: '主体名称'
+                },
+                {
+                    field: 'isConfigured',
+                    title: '客户端账号',
+                    formatter: function(value) {
+                        return value ? '<span class="badge badge-success">已配置</span>' : '<span class="badge badge-default">未配置</span>';
+                    }
+                },
+                {
+                    field: 'taxRate',
+                    title: '税率',
+                    formatter: function(value, row) {
+                        var rate = row.params ? row.params.taxRate : null;
+                        if (rate != null && rate !== '') {
+                            return '<span class="badge badge-info">' + rate + '%</span>';
+                        }
+                        return '<span class="text-muted">未设置</span>';
+                    }
+                },
+                {
+                    title: '新建报销字段',
+                    formatter: function(value, row) {
+                        var summary = row.params ? row.params.createFieldSummary : '未展示';
+                        if (!summary || summary === '未展示') {
+                            return '<span class="text-muted">未展示</span>';
+                        }
+                        return '<span class="badge badge-success">' + summary + '</span>';
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    formatter: function(value, row) {
+                        return '<a class="btn btn-warning btn-xs" href="javascript:void(0)" onclick="openTaxRate(\'' + row.id + '\', \'' + escapeJs(row.companyName || '') + '\')"><i class="fa fa-percent"></i>税率</a> ' +
+                            '<a class="btn btn-success btn-xs" href="javascript:void(0)" onclick="openCreateFields(\'' + row.id + '\', \'' + escapeJs(row.companyName || '') + '\')"><i class="fa fa-list"></i>新建字段</a> ' +
+                            '<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="openAccounts(\'' + row.id + '\', \'' + escapeJs(row.companyName || '') + '\')"><i class="fa fa-user"></i>登录账号</a>';
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function openAccounts(companyId, companyName) {
+            $('#accountCompanyId').val(companyId);
+            $('#accountCompanyName').text(companyName);
+            $('#accountModal').modal('show');
+            initAccountTable(companyId);
+        }
+
+        function initAccountTable(companyId) {
+            $('#account-table').bootstrapTable('destroy');
+            $('#account-table').bootstrapTable({
+                url: prefix + '/accountList',
+                method: 'post',
+                contentType: 'application/x-www-form-urlencoded',
+                queryParams: function(params) {
+                    params.companyId = companyId;
+                    return params;
+                },
+                columns: [{
+                    field: 'loginName',
+                    title: '登录账号'
+                },
+                {
+                    field: 'userName',
+                    title: '联系人'
+                },
+                {
+                    field: 'mobile',
+                    title: '手机号'
+                },
+                {
+                    field: 'email',
+                    title: '通知邮箱',
+                    formatter: function(value) {
+                        return value || '<span class="text-muted">未配置</span>';
+                    }
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    formatter: function(value) {
+                        return value === '1' ? '<span class="badge badge-danger">停用</span>' : '<span class="badge badge-success">正常</span>';
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    formatter: function(value, row) {
+                        var nextStatus = row.status === '1' ? '0' : '1';
+                        var statusText = row.status === '1' ? '启用' : '停用';
+                        return '<a class="btn btn-warning btn-xs" onclick="changeStatus(\'' + row.id + '\', \'' + nextStatus + '\')">' + statusText + '</a> ' +
+                            '<a class="btn btn-primary btn-xs" onclick="editAccountEmail(\'' + row.id + '\', \'' + escapeJs(row.loginName || '') + '\', \'' + escapeJs(row.email || '') + '\')">修改邮箱</a> ' +
+                            '<a class="btn btn-info btn-xs" onclick="resetPassword(\'' + row.id + '\')">重置密码</a> ' +
+                            '<a class="btn btn-danger btn-xs" onclick="removeAccount(\'' + row.id + '\')">删除</a>';
+                    }
+                }]
+            });
+        }
+
+        function addAccount() {
+            if (!$('#loginName').val() || !$('#password').val()) {
+                $.modal.msgWarning('请输入登录账号和密码');
+                return;
+            }
+            if (!$('#email').val()) {
+                $.modal.msgWarning('请输入通知邮箱');
+                return;
+            }
+            $.operate.post(prefix + '/addAccount', $('#accountForm').serialize(), function() {
+                $('#loginName,#password,#userName,#mobile,#email').val('');
+                $('#account-table').bootstrapTable('refresh');
+                $.table.refresh();
+            });
+        }
+
+        function changeStatus(id, status) {
+            $.operate.post(prefix + '/changeStatus', { id: id, status: status }, function() {
+                $('#account-table').bootstrapTable('refresh');
+            });
+        }
+
+        function resetPassword(id) {
+            $('#resetAccountId').val(id);
+            $('#resetPassword').val('');
+            $('#resetPasswordModal').modal('show');
+            setTimeout(function() {
+                $('#resetPassword').focus();
+            }, 300);
+        }
+
+        function submitResetPassword() {
+            var password = $('#resetPassword').val();
+            if (!password) {
+                $.modal.msgWarning('请输入新密码');
+                return;
+            }
+            $.operate.post(prefix + '/resetPassword', { id: $('#resetAccountId').val(), password: password }, function() {
+                $('#resetPasswordModal').modal('hide');
+                $('#account-table').bootstrapTable('refresh');
+            });
+        }
+
+        function editAccountEmail(id, loginName, email) {
+            $('#emailAccountId').val(id);
+            $('#emailLoginName').val(loginName);
+            $('#emailInput').val(email);
+            $('#emailModal').modal('show');
+            setTimeout(function() {
+                $('#emailInput').focus();
+            }, 300);
+        }
+
+        function submitAccountEmail() {
+            var email = $('#emailInput').val();
+            if (!email) {
+                $.modal.msgWarning('请输入通知邮箱');
+                return;
+            }
+            $.operate.post(prefix + '/updateAccountEmail', {
+                id: $('#emailAccountId').val(),
+                email: email
+            }, function() {
+                $('#emailModal').modal('hide');
+                $('#account-table').bootstrapTable('refresh');
+            });
+        }
+
+        function removeAccount(id) {
+            $.modal.confirm('确认删除该登录账号吗？', function() {
+                $.operate.post(prefix + '/removeAccount/' + id, {}, function() {
+                    $('#account-table').bootstrapTable('refresh');
+                    $.table.refresh();
+                });
+            });
+        }
+
+        function escapeJs(text) {
+            return String(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function openTaxRate(companyId, companyName) {
+            $('#taxRateCompanyId').val(companyId);
+            $('#taxRateCompanyName').text(companyName);
+            $('#taxRateInput').val('');
+            $.ajax({
+                type: "POST",
+                url: prefix + "/getTaxRate",
+                data: { companyId: companyId },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS && result.taxRate != null) {
+                        $('#taxRateInput').val(result.taxRate);
+                    }
+                }
+            });
+            $('#taxRateModal').modal('show');
+        }
+
+        function saveTaxRate() {
+            var companyId = $('#taxRateCompanyId').val();
+            var taxRate = $('#taxRateInput').val();
+            $.ajax({
+                type: "POST",
+                url: prefix + "/saveTaxRate",
+                data: { companyId: companyId, taxRate: taxRate },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        $.modal.msgSuccess("税率保存成功");
+                        $('#taxRateModal').modal('hide');
+                        $.table.refresh();
+                    } else {
+                        $.modal.msgError(result.msg);
+                    }
+                }
+            });
+        }
+
+        function openCreateFields(companyId, companyName) {
+            $('#createFieldCompanyId').val(companyId);
+            $('#createFieldCompanyName').text(companyName);
+            $('#showProjectNameInput,#showProjectCodeInput,#showLoanAmountInput').prop('checked', false);
+            $.ajax({
+                type: "POST",
+                url: prefix + "/getCreateFields",
+                data: { companyId: companyId },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        $('#showProjectNameInput').prop('checked', result.showProjectName === true || result.showProjectName === 'true');
+                        $('#showProjectCodeInput').prop('checked', result.showProjectCode === true || result.showProjectCode === 'true');
+                        $('#showLoanAmountInput').prop('checked', result.showLoanAmount === true || result.showLoanAmount === 'true');
+                    }
+                }
+            });
+            $('#createFieldModal').modal('show');
+        }
+
+        function saveCreateFields() {
+            $.ajax({
+                type: "POST",
+                url: prefix + "/saveCreateFields",
+                data: {
+                    companyId: $('#createFieldCompanyId').val(),
+                    showProjectName: $('#showProjectNameInput').is(':checked') ? '1' : '0',
+                    showProjectCode: $('#showProjectCodeInput').is(':checked') ? '1' : '0',
+                    showLoanAmount: $('#showLoanAmountInput').is(':checked') ? '1' : '0'
+                },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        $.modal.msgSuccess("新建报销字段保存成功");
+                        $('#createFieldModal').modal('hide');
+                        $.table.refresh();
+                    } else {
+                        $.modal.msgError(result.msg);
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>银行卡信息</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px 16px 32px; }
+        .header { display: flex; align-items: center; gap: 12px; padding: 8px 0 18px; }
+        .back-btn { width: 36px; height: 36px; border: none; border-radius: 10px; background: white; box-shadow: 0 2px 8px rgba(0,0,0,.06); font-size: 20px; cursor: pointer; }
+        .title { font-size: 20px; font-weight: 600; color: #333; }
+        .card { background: white; border-radius: 14px; padding: 18px 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; margin-bottom: 8px; font-size: 14px; color: #333; font-weight: 500; }
+        .form-input { width: 100%; padding: 12px 14px; border: 1.5px solid #e8e8e8; border-radius: 10px; font-size: 15px; color: #333; background: #fff; }
+        .form-input::placeholder { color: #bbb; }
+        .form-input[readonly] { background: #f7f8fa; color: #666; }
+        .branch-candidates { display: none; margin-top: 8px; border: 1px solid #eef0f5; border-radius: 10px; overflow: hidden; background: #fff; }
+        .branch-candidate { padding: 10px 12px; border-bottom: 1px solid #f2f3f5; cursor: pointer; }
+        .branch-candidate:last-child { border-bottom: none; }
+        .branch-name { font-size: 14px; color: #333; line-height: 1.4; }
+        .branch-code { margin-top: 4px; font-size: 12px; color: #667eea; }
+        .match-hint { margin-top: 6px; font-size: 12px; color: #999; min-height: 18px; line-height: 1.5; }
+        .match-hint.warning { color: #fa8c16; }
+        .match-hint.success { color: #52c41a; }
+        .save-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: #2f80ed; color: white; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .hint { margin-top: 12px; color: #999; font-size: 12px; line-height: 1.6; }
+        .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: rgba(0,0,0,.8); color: white; padding: 10px 16px; border-radius: 999px; font-size: 13px; display: none; z-index: 9999; }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <button type="button" class="back-btn" onclick="MobileNav.goBack('/mobile/profile')">‹</button>
+        <div class="title">银行卡信息</div>
+    </div>
+
+    <div class="card">
+        <div class="form-group">
+            <label class="form-label">账户名称</label>
+            <input type="text" id="accountName" class="form-input" placeholder="请输入账户名称">
+        </div>
+        <div class="form-group">
+            <label class="form-label">开户行</label>
+            <input type="text" id="bankName" class="form-input" placeholder="请输入银行、城市或支行关键字" oninput="handleBankNameInput()">
+            <div class="branch-candidates" id="branchCandidates"></div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">联行号</label>
+            <input type="text" id="paySysBankCode" class="form-input" placeholder="请选择开户行候选" readonly>
+            <div class="match-hint" id="paySysBankCodeHint"></div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">银行卡号</label>
+            <input type="text" id="bankCardNo" class="form-input" placeholder="请输入银行卡号">
+        </div>
+        <button type="button" class="save-btn" onclick="saveBankCardInfo()">保存</button>
+        <div class="hint">保存后将作为默认收款银行卡，在报销申请页面自动带出。</div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+    <script src="/mobile/js/mobile-auth.js"></script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+<script>
+    let selectedBranch = null;
+    let branchTimer = null;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadBankCardInfo();
+    });
+
+    async function loadBankCardInfo() {
+        const memberId = localStorage.getItem('employeeId');
+        if (!memberId) {
+            showToast('未检测到登录信息');
+            return;
+        }
+        try {
+            const response = await fetch(`/mobile/bankCardInfo?memberId=${memberId}`);
+            const result = await response.json();
+            if (result.code === 0 && result.data) {
+                document.getElementById('accountName').value = result.data.accountName || '';
+                document.getElementById('bankName').value = result.data.bankName || '';
+                document.getElementById('paySysBankCode').value = result.data.paySysBankCode || '';
+                document.getElementById('bankCardNo').value = result.data.bankCardNo || '';
+                if (result.data.bankName && result.data.paySysBankCode) {
+                    selectedBranch = {
+                        bankName: result.data.bankName,
+                        paySysBankCode: result.data.paySysBankCode
+                    };
+                    setHint('已选择开户行候选', 'success');
+                }
+            }
+        } catch (error) {
+            console.error('加载银行卡信息失败', error);
+        }
+    }
+
+    function handleBankNameInput() {
+        selectedBranch = null;
+        document.getElementById('paySysBankCode').value = '';
+        setHint('', '');
+        clearTimeout(branchTimer);
+        const keyword = document.getElementById('bankName').value.trim();
+        if (!keyword) {
+            renderBranchCandidates([]);
+            return;
+        }
+        branchTimer = setTimeout(() => loadBranchCandidates(keyword), 250);
+    }
+
+    async function loadBranchCandidates(keyword) {
+        try {
+            const response = await fetch(`/mobile/bankCardInfo/branches?keyword=${encodeURIComponent(keyword)}`);
+            const result = await response.json();
+            renderBranchCandidates(result.code === 0 ? (result.data || []) : []);
+        } catch (error) {
+            renderBranchCandidates([]);
+        }
+    }
+
+    function renderBranchCandidates(list) {
+        const container = document.getElementById('branchCandidates');
+        if (!list.length) {
+            container.style.display = 'none';
+            container.innerHTML = '';
+            return;
+        }
+        container.innerHTML = list.map(function(item, index) {
+            return '<div class="branch-candidate" onclick="selectBranchCandidate(' + index + ')">'
+                + '<div class="branch-name">' + escapeHtml(item.bankName || '') + '</div>'
+                + '<div class="branch-code">联行号：' + escapeHtml(item.paySysBankCode || '') + '</div>'
+                + '</div>';
+        }).join('');
+        container._branchList = list;
+        container.style.display = 'block';
+    }
+
+    function selectBranchCandidate(index) {
+        const container = document.getElementById('branchCandidates');
+        const item = (container._branchList || [])[index];
+        if (!item) {
+            return;
+        }
+        selectedBranch = item;
+        document.getElementById('bankName').value = item.bankName || '';
+        document.getElementById('paySysBankCode').value = item.paySysBankCode || '';
+        renderBranchCandidates([]);
+        setHint('已选择开户行候选', 'success');
+    }
+
+    async function saveBankCardInfo() {
+        const memberId = localStorage.getItem('employeeId');
+        const accountName = document.getElementById('accountName').value.trim();
+        const bankName = document.getElementById('bankName').value.trim();
+        const paySysBankCode = document.getElementById('paySysBankCode').value.trim();
+        const bankCardNo = document.getElementById('bankCardNo').value.trim();
+        if (!memberId) {
+            showToast('未检测到登录信息');
+            return;
+        }
+        if (!accountName) {
+            showToast('请输入账户名称');
+            return;
+        }
+        if (!bankName) {
+            showToast('请输入开户行');
+            return;
+        }
+        if (!selectedBranch || selectedBranch.bankName !== bankName || selectedBranch.paySysBankCode !== paySysBankCode) {
+            showToast('请选择开户行候选信息');
+            return;
+        }
+        if (!bankCardNo) {
+            showToast('请输入银行卡号');
+            return;
+        }
+        try {
+            const response = await fetch('/mobile/bankCardInfo/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ memberId, accountName, bankName, paySysBankCode, bankCardNo })
+            });
+            const result = await response.json();
+            if (result.code === 0) {
+                showToast('保存成功');
+                setTimeout(() => MobileNav.goBack('/mobile/profile'), 600);
+            } else {
+                showToast(result.msg || '保存失败');
+            }
+        } catch (error) {
+            showToast('保存失败，请重试');
+        }
+    }
+
+    function setHint(text, type) {
+        const hint = document.getElementById('paySysBankCodeHint');
+        hint.textContent = text;
+        hint.className = 'match-hint' + (type ? ' ' + type : '');
+    }
+
+    function escapeHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, function(ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.style.display = 'block';
+        clearTimeout(window.toastTimer);
+        window.toastTimer = setTimeout(() => {
+            toast.style.display = 'none';
+        }, 2000);
+    }
+</script>
+</body>
+</html>

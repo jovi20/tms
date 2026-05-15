@@ -1,0 +1,3743 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>新建差旅报销</title>
+    <!-- 引入公共日期选择器样式 -->
+    <link rel="stylesheet" href="/mobile/css/common-datepicker.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        /* 防止背景滚动 */
+        body.popup-open {
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: 112px;
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .back-btn {
+            font-size: 24px;
+            cursor: pointer;
+            text-decoration: none;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* 内容区域 */
+        .content {
+            padding: 16px;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .form-label .required {
+            color: #ff4d4f;
+            margin-left: 4px;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: white;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-input::placeholder,
+        .form-textarea::placeholder,
+        .subsidy-input::placeholder,
+        .city-search input::placeholder {
+            color: #bbb;
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        .select-trigger {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .select-trigger:hover {
+            border-color: #667eea;
+        }
+
+        .select-trigger .placeholder {
+            color: #bbb;
+        }
+
+        .select-trigger .arrow {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .custom-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-select-trigger {
+            width: 100%;
+            min-height: 52px;
+            padding: 14px 16px;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 10px;
+            background: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .custom-select-trigger.active {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .custom-select-options {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            display: none;
+            overflow: hidden;
+            border: 1px solid #eef0ff;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+            z-index: 20;
+        }
+
+        .custom-select-options.show {
+            display: block;
+        }
+
+        .custom-select-option {
+            padding: 14px 16px;
+            font-size: 15px;
+            color: #333;
+            border-bottom: 1px solid #f3f4ff;
+            cursor: pointer;
+        }
+
+        .custom-select-option:last-child {
+            border-bottom: none;
+        }
+
+        .custom-select-option.active {
+            color: #667eea;
+            background: #f4f6ff;
+            font-weight: 600;
+        }
+
+        /* 城市选择弹窗 */
+        .city-popup {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 16px 16px 0 0;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+            z-index: 10003;
+            display: none;
+            max-height: 70vh;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .city-popup.show {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .city-popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            flex-shrink: 0;
+        }
+
+        .city-popup-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .city-popup-close {
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+        }
+
+        .city-search {
+            padding: 12px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            flex-shrink: 0;
+        }
+
+        .city-search input {
+            width: 100%;
+            padding: 10px 16px;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .city-list {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 10px 0;
+        }
+
+        .city-item {
+            padding: 14px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .city-item:hover {
+            background: #f5f7fa;
+        }
+
+        .city-item:active {
+            background: #e8ecf1;
+        }
+
+        .city-item.selected {
+            background: #f0f5ff;
+        }
+
+        .city-item-name {
+            font-size: 15px;
+            color: #333;
+        }
+
+        .city-item.selected .city-item-name {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* 遮罩层 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* 行程信息弹窗 */
+        .trip-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            z-index: 10001;
+            display: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .trip-popup.show {
+            display: block;
+        }
+
+        .trip-popup.show.city-selecting {
+            display: none;
+        }
+
+        .trip-popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .trip-popup-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .trip-popup-close {
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+        }
+
+        .trip-popup-body {
+            padding: 20px;
+        }
+
+        .trip-popup-footer {
+            display: flex;
+            gap: 10px;
+            padding: 16px 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            color: #666;
+        }
+
+        .section-add-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .lodging-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow: hidden;
+            z-index: 10001;
+            display: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .lodging-popup.show {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .lodging-popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .lodging-popup-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .lodging-popup-close {
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+        }
+
+        .lodging-popup-body {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .lodging-popup-footer {
+            display: flex;
+            gap: 10px;
+            padding: 16px 20px;
+            border-top: 1px solid #f0f0f0;
+            background: white;
+            flex-shrink: 0;
+            padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        }
+
+        .field-trigger {
+            width: 100%;
+            min-height: 52px;
+            padding: 14px 16px;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .field-trigger:hover {
+            border-color: #667eea;
+        }
+
+        .field-trigger .placeholder {
+            color: #bbb;
+        }
+
+        .field-trigger .arrow {
+            font-size: 12px;
+            color: #999;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+
+        .date-popup {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 20px 20px 0 0;
+            z-index: 10002;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            max-height: 80vh;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .date-popup.show {
+            display: flex;
+            transform: translateY(0);
+        }
+
+        .receipt-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 92%;
+            max-width: 520px;
+            max-height: 85vh;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            z-index: 10004;
+            display: none;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+        }
+
+        .receipt-popup.show {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .receipt-popup-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .receipt-popup-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .receipt-popup-close {
+            font-size: 28px;
+            color: #999;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .receipt-popup-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .receipt-popup-footer {
+            padding: 12px 16px;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            background: white;
+        }
+
+        .receipt-selected-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .receipt-selected-count {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .receipt-confirm-btn {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .receipt-confirm-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .popup-receipt-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .popup-receipt-checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            flex-shrink: 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .popup-receipt-checkbox.checked {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+        }
+
+        .popup-receipt-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .popup-receipt-checkbox.disabled {
+            background: #f5f5f5;
+            border-color: #d9d9d9;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .popup-receipt-info {
+            flex: 1;
+        }
+
+        .popup-receipt-type {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .popup-receipt-detail {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 2px;
+        }
+
+        .popup-receipt-amount {
+            font-size: 15px;
+            font-weight: 600;
+            color: #667eea;
+            margin-top: 6px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .spinner {
+            width: 28px;
+            height: 28px;
+            margin: 0 auto 12px;
+            border: 3px solid #e8e8e8;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .date-popup-header {
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .date-popup-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .date-popup-close {
+            font-size: 28px;
+            color: #999;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .datetime-tabs {
+            display: flex;
+            border-bottom: 2px solid #f0f0f0;
+            flex-shrink: 0;
+        }
+
+        .tab-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            font-size: 15px;
+            color: #999;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab-item.active {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .date-section,
+        .time-section {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .date-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .time-section {
+            display: none;
+            flex-direction: column;
+        }
+
+        .date-year-month {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            flex-shrink: 0;
+        }
+
+        .year-month-btn {
+            padding: 6px 12px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .date-weekdays,
+        .date-grid,
+        .hour-grid {
+            display: grid;
+        }
+
+        .date-weekdays,
+        .date-grid {
+            grid-template-columns: repeat(7, 1fr);
+        }
+
+        .date-weekdays {
+            padding: 10px 16px;
+            border-bottom: 1px solid #f5f5f5;
+            flex-shrink: 0;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 13px;
+            color: #999;
+        }
+
+        .date-grid {
+            gap: 8px;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .date-cell,
+        .hour-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .date-cell {
+            min-height: 42px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .date-cell.other-month {
+            color: #ccc;
+        }
+
+        .date-cell.today {
+            border: 1px solid #667eea;
+        }
+
+        .date-cell.selected,
+        .hour-cell.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        .date-cell.disabled {
+            color: #ddd;
+            cursor: not-allowed;
+        }
+
+        .hour-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .hour-cell {
+            min-height: 44px;
+            background: #f8f9fa;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .date-popup-footer {
+            padding: 16px;
+            border-top: 1px solid #f0f0f0;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .date-confirm-btn {
+            width: 100%;
+            margin: 0 auto;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            text-align: center;
+        }
+
+        .btn-cancel,
+        .btn-save {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-cancel {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* 票据选择按钮 */
+        .btn-select-receipt {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn-select-receipt:hover {
+            background: #5568d3;
+        }
+
+        .btn-select-receipt:active {
+            transform: scale(0.98);
+        }
+
+        /* 已选票据列表 */
+        .selected-receipts {
+            margin-top: 10px;
+        }
+
+        .receipt-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .receipt-info {
+            flex: 1;
+        }
+
+        .receipt-type {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .receipt-detail {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .receipt-remove {
+            color: #ff4d4f;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px 8px;
+        }
+
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .category-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .category-info {
+            flex: 1;
+        }
+
+        .category-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .category-desc {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .category-action {
+            min-width: 120px;
+            text-align: right;
+        }
+
+        .upload-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .receipt-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 10px;
+            background: #ff4d4f;
+            color: white;
+            font-size: 11px;
+            margin-left: 6px;
+        }
+
+        .category-amount {
+            margin-top: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .category-tip {
+            margin-top: 4px;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .subsidy-input-container {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .subsidy-input-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hint-icon {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #eef2ff;
+            color: #667eea;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .subsidy-input-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .subsidy-input-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .subsidy-label {
+            flex: 0 0 120px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .subsidy-field {
+            flex: 1;
+        }
+
+        .tooltip-popover {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: calc(100% - 48px);
+            max-width: 320px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+            z-index: 10005;
+            display: none;
+            padding: 16px;
+        }
+
+        .tooltip-popover.show {
+            display: block;
+        }
+
+        .tooltip-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .tooltip-content {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.7;
+        }
+
+        .subsidy-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .validation-card {
+            display: none;
+        }
+
+        .validation-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+
+        .validation-status.normal {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        .validation-status.over {
+            background: #fff2f0;
+            color: #ff4d4f;
+        }
+
+        .validation-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 14px;
+        }
+
+        .validation-item:last-child {
+            border-bottom: none;
+        }
+
+        .validation-label {
+            color: #666;
+        }
+
+        .validation-value {
+            color: #333;
+            text-align: right;
+        }
+
+        .validation-value.over {
+            color: #ff4d4f;
+            font-weight: 600;
+        }
+
+        /* 提交确认弹窗 */
+        .confirm-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(22, 28, 45, 0.48);
+            backdrop-filter: blur(3px);
+            animation: confirmFadeIn 0.2s ease;
+        }
+
+        .confirm-dialog {
+            width: 100%;
+            max-width: 340px;
+            overflow: hidden;
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 18px 45px rgba(31, 36, 53, 0.22);
+            animation: confirmPop 0.2s ease;
+        }
+
+        .confirm-dialog-body {
+            padding: 26px 22px 20px;
+            text-align: center;
+        }
+
+        .confirm-dialog-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(255, 171, 64, 0.16) 0%, rgba(255, 107, 107, 0.16) 100%);
+            color: #ff8f1f;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .confirm-dialog-title {
+            margin-bottom: 10px;
+            font-size: 17px;
+            line-height: 1.45;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .confirm-dialog-message {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #6b7280;
+        }
+
+        .confirm-dialog-actions {
+            display: flex;
+            gap: 10px;
+            padding: 0 18px 18px;
+        }
+
+        .confirm-dialog-btn {
+            flex: 1;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        .confirm-dialog-btn:active {
+            transform: scale(0.98);
+        }
+
+        .confirm-dialog-cancel {
+            background: #f3f4f6;
+            color: #4b5563;
+        }
+
+        .confirm-dialog-ok {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.22);
+        }
+
+        @keyframes confirmFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes confirmPop {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .bank-card-summary {
+            margin-top: 10px;
+            padding: 12px;
+            border-radius: 10px;
+            background: #f8f9ff;
+            border: 1px solid #eef2ff;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.7;
+        }
+
+        .bank-card-summary.empty {
+            color: #999;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            right: auto;
+            width: 100%;
+            max-width: 600px;
+            transform: translateX(-50%);
+            background: white;
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            z-index: 100;
+        }
+
+        .submit-btn button {
+            width: 100%;
+            margin: 0;
+            display: block;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .submit-btn button:hover {
+            opacity: 0.9;
+        }
+
+        .submit-btn button:active {
+            transform: scale(0.98);
+        }
+
+        .attachment-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+        .attachment-item { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #f5f5f5; }
+        .attachment-item img { width: 100%; height: 100%; object-fit: cover; }
+        .attachment-delete { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: none; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; }
+
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.75);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 99999;
+            display: none;
+        }
+
+        .toast.show {
+            display: block;
+        }
+    </style>
+    <link rel="stylesheet" href="/mobile/css/mobile-app.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <a href="/mobile/submit" class="back-btn" onclick="MobileNav.goBack('/mobile/submit'); return false;">←</a>
+            <h1>新建差旅报销</h1>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content">
+            <!-- 基本信息 -->
+            <div class="card">
+                <div class="card-title">基本信息</div>
+                
+                <div class="form-group">
+                    <label class="form-label">
+                        项目名称<span class="required">*</span>
+                    </label>
+                    <input type="text" class="form-input" id="projectName" placeholder="请输入项目名称">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        项目编号<span class="required">*</span>
+                    </label>
+                    <input type="text" class="form-input" id="projectCode" placeholder="请输入项目编号">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        出差事由<span class="required">*</span>
+                    </label>
+                    <textarea class="form-textarea" id="travelReason" placeholder="请详细描述出差目的、任务等内容..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">出差开始时间<span class="required">*</span></label>
+                    <input type="hidden" id="travelStartDate">
+                    <div class="field-trigger" onclick="openTravelDatePicker('travelStartDate', 'travelStartDateText', '选择出差开始时间')">
+                        <span id="travelStartDateText" class="placeholder">请选择出差开始时间</span>
+                        <span class="arrow">▼</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">出差结束时间<span class="required">*</span></label>
+                    <input type="hidden" id="travelEndDate">
+                    <div class="field-trigger" onclick="openTravelDatePicker('travelEndDate', 'travelEndDateText', '选择出差结束时间')">
+                        <span id="travelEndDateText" class="placeholder">请选择出差结束时间</span>
+                        <span class="arrow">▼</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        借款金额
+                    </label>
+                    <input type="number" class="form-input" id="loanAmount" placeholder="请输入借款金额（元）" step="0.01">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">收款银行卡</label>
+                    <button type="button" class="upload-btn" onclick="window.location.href=MobileNav.withReturnUrl('/mobile/bank-card')" style="position: static;">维护银行卡</button>
+                    <div class="bank-card-summary empty" id="bankCardSummary">未维护银行卡信息，提交前需填写并保存。</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">附件</label>
+                    <button type="button" class="upload-btn" onclick="document.getElementById('attachmentInput').click()" style="position: static;">上传图片附件</button>
+                    <input type="file" id="attachmentInput" accept="image/*" multiple style="display:none;" onchange="handleAttachmentFiles(this.files)">
+                    <div class="attachment-list" id="attachmentList"></div>
+                </div>
+            </div>
+
+            <!-- 行程信息管理 -->
+            <div class="card" id="tripInfoCard">
+                <div class="section-header">
+                    <div class="section-title">行程明细</div>
+                    <button type="button" class="section-add-btn" onclick="addTripInfo()">+ 添加行程</button>
+                </div>
+                <div id="tripInfoList">
+                    <div style="text-align: center; padding: 20px; color: #999;">暂无行程信息，点击右上角添加</div>
+                </div>
+            </div>
+
+            <div class="card" id="lodgingInfoCard">
+                <div class="section-header">
+                    <div class="section-title">住宿明细</div>
+                    <button type="button" class="section-add-btn" onclick="addLodgingInfo()">+ 添加住宿</button>
+                </div>
+                <div id="lodgingInfoList">
+                    <div style="text-align: center; padding: 20px; color: #999;">暂无住宿信息，可按行程地点添加</div>
+                </div>
+            </div>
+
+            <div class="card" id="categoryCard">
+                <div class="card-title">费用类目</div>
+                <div id="categoryList">
+                    <div style="text-align: center; padding: 20px; color: #999;">加载类目中...</div>
+                </div>
+                <div id="subsidyInputContainer"></div>
+            </div>
+
+            <div class="card validation-card" id="validationSection">
+                <div class="card-title">金额校验</div>
+                <div id="validationResult"></div>
+                <div id="validationDetail"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提交按钮 -->
+    <div class="submit-btn">
+        <button type="button" onclick="submitApplication()">提交申请</button>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+    <!-- 城市选择弹窗 -->
+    <div class="city-popup" id="cityPopup">
+        <div class="city-popup-header">
+            <span class="city-popup-title">选择城市</span>
+            <span class="city-popup-close" onclick="closeCityPopup()">×</span>
+        </div>
+        <div class="city-search">
+            <input type="text" id="citySearchInput" placeholder="搜索城市..." oninput="searchCity()">
+        </div>
+        <div class="city-list" id="cityList">
+            <!-- 动态加载城市列表 -->
+        </div>
+    </div>
+
+    <!-- 行程信息编辑弹窗 -->
+    <div class="trip-popup" id="tripInfoPopup">
+        <div class="trip-popup-header">
+            <span class="trip-popup-title" id="tripInfoPopupTitle">添加行程</span>
+            <span class="trip-popup-close" onclick="closeTripInfoPopup()">×</span>
+        </div>
+            <div class="trip-popup-body">
+            <input type="hidden" id="tripInfoId">
+
+            <div class="form-group">
+                <label class="form-label">交通工具<span class="required">*</span></label>
+                <input type="hidden" id="tripType" value="1">
+                <div class="custom-select">
+                    <div class="custom-select-trigger" id="tripTypeTrigger" onclick="toggleTripTypeOptions()">
+                        <span id="tripTypeText">火车</span>
+                        <span class="arrow">▼</span>
+                    </div>
+                    <div class="custom-select-options" id="tripTypeOptions">
+                        <div class="custom-select-option active" data-value="1" onclick="setTripType('1')">火车</div>
+                        <div class="custom-select-option" data-value="2" onclick="setTripType('2')">飞机</div>
+                        <div class="custom-select-option" data-value="3" onclick="setTripType('3')">汽车</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">出发地<span class="required">*</span></label>
+                <div class="select-trigger" onclick="openTripCityPicker('departure')">
+                    <span id="tripDepartureCityText" class="placeholder">请选择出发地</span>
+                    <span class="arrow">▼</span>
+                </div>
+                <input type="hidden" id="tripDepartureCity">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">目的地<span class="required">*</span></label>
+                <div class="select-trigger" onclick="openTripCityPicker('destination')">
+                    <span id="tripDestinationCityText" class="placeholder">请选择目的地</span>
+                    <span class="arrow">▼</span>
+                </div>
+                <input type="hidden" id="tripDestinationCity">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">出发时间<span class="required">*</span></label>
+                <input type="hidden" id="tripDepartureTime">
+                <div class="form-input" id="tripDepartureTimeText" onclick="openTripDatePicker('tripDepartureTime', 'tripDepartureTimeText')" style="cursor: pointer;">请选择出发时间</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">到达时间<span class="required">*</span></label>
+                <input type="hidden" id="tripArrivalTime">
+                <div class="form-input" id="tripArrivalTimeText" onclick="openTripDatePicker('tripArrivalTime', 'tripArrivalTimeText')" style="cursor: pointer;">请选择到达时间</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">关联票据</label>
+                <button type="button" class="btn-select-receipt" onclick="selectReceiptForTrip()">选择票据</button>
+                <div class="selected-receipts" id="selectedReceipts">
+                    <!-- 动态显示已选票据 -->
+                </div>
+            </div>
+        </div>
+        <div class="trip-popup-footer">
+            <button type="button" class="btn-cancel" onclick="closeTripInfoPopup()">取消</button>
+            <button type="button" class="btn-save" onclick="saveTripInfo()">保存</button>
+        </div>
+    </div>
+
+    <div class="lodging-popup" id="lodgingInfoPopup">
+        <div class="lodging-popup-header">
+            <span class="lodging-popup-title" id="lodgingInfoPopupTitle">添加住宿</span>
+            <span class="lodging-popup-close" onclick="closeLodgingInfoPopup()">×</span>
+        </div>
+        <div class="lodging-popup-body">
+            <input type="hidden" id="lodgingInfoId">
+
+            <div class="form-group">
+                <label class="form-label">住宿地点<span class="required">*</span></label>
+                <div class="field-trigger" onclick="openLodgingLocationPicker()">
+                    <span id="lodgingLocationText" class="placeholder">请选择住宿地点</span>
+                    <span class="arrow">▼</span>
+                </div>
+                <input type="hidden" id="lodgingLocation">
+                <input type="hidden" id="lodgingLocationCode">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">酒店名称</label>
+                <input type="text" id="lodgingHotelName" class="form-input" placeholder="请输入酒店名称">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">入住日期<span class="required">*</span></label>
+                <input type="hidden" id="lodgingCheckInDate">
+                <div class="field-trigger" onclick="openLodgingDatePicker('lodgingCheckInDate', 'lodgingCheckInDateText')">
+                    <span id="lodgingCheckInDateText" class="placeholder">请选择入住日期</span>
+                    <span class="arrow">▼</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">离店日期<span class="required">*</span></label>
+                <input type="hidden" id="lodgingCheckOutDate">
+                <div class="field-trigger" onclick="openLodgingDatePicker('lodgingCheckOutDate', 'lodgingCheckOutDateText')">
+                    <span id="lodgingCheckOutDateText" class="placeholder">请选择离店日期</span>
+                    <span class="arrow">▼</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">关联票据</label>
+                <button type="button" class="btn-select-receipt" onclick="selectReceiptForLodging()">选择票据</button>
+                <div class="selected-receipts" id="selectedLodgingReceipts">
+                    <!-- 动态显示已选票据 -->
+                </div>
+            </div>
+        </div>
+        <div class="lodging-popup-footer">
+            <button type="button" class="btn-cancel" onclick="closeLodgingInfoPopup()">取消</button>
+            <button type="button" class="btn-save" onclick="saveLodgingInfo()">保存</button>
+        </div>
+    </div>
+
+    <!-- 日期选择弹窗 -->
+    <div class="date-popup" id="datePopup">
+        <div class="date-popup-header">
+            <span class="date-popup-title" id="datePopupTitle">选择日期</span>
+            <span class="date-popup-close" onclick="closeDatePicker()">×</span>
+        </div>
+
+        <div class="datetime-tabs" id="datetimeTabs" style="display: none;">
+            <div class="tab-item active" data-tab="date" onclick="switchDateTimeTab('date')">日期</div>
+            <div class="tab-item" data-tab="time" onclick="switchDateTimeTab('time')">时间</div>
+        </div>
+
+        <div class="date-section" id="dateSection">
+            <div class="date-year-month">
+                <button type="button" class="year-month-btn" onclick="changeMonth(-1)">上月</button>
+                <span id="currentYearMonth"></span>
+                <button type="button" class="year-month-btn" onclick="changeMonth(1)">下月</button>
+            </div>
+            <div class="date-weekdays">
+                <div class="weekday">日</div>
+                <div class="weekday">一</div>
+                <div class="weekday">二</div>
+                <div class="weekday">三</div>
+                <div class="weekday">四</div>
+                <div class="weekday">五</div>
+                <div class="weekday">六</div>
+            </div>
+            <div class="date-grid" id="dateGrid"></div>
+        </div>
+
+        <div class="time-section" id="timeSection">
+            <div class="hour-grid" id="hourGrid"></div>
+        </div>
+
+        <div class="date-popup-footer">
+            <button type="button" class="date-confirm-btn" onclick="confirmDate()">确定</button>
+        </div>
+    </div>
+
+    <!-- 票据选择弹窗 -->
+    <div class="receipt-popup" id="receiptPopup">
+        <div class="receipt-popup-header">
+            <span class="receipt-popup-title" id="receiptPopupTitle">选择票据</span>
+            <span class="receipt-popup-close" onclick="closeReceiptPicker()">×</span>
+        </div>
+        <div class="receipt-popup-body" id="receiptListContainer">
+            <div class="loading">
+                <div class="spinner"></div>
+                <div>加载中...</div>
+            </div>
+        </div>
+        <div class="receipt-popup-footer">
+            <div class="receipt-selected-info">
+                已选 <span class="receipt-selected-count" id="receiptSelectedCount">0</span> 张
+            </div>
+            <button type="button" class="receipt-confirm-btn" id="receiptConfirmBtn" onclick="confirmReceiptSelection()" disabled>确定</button>
+        </div>
+    </div>
+
+    <div class="tooltip-popover" id="amountHintPopover">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div class="tooltip-title" style="margin-bottom: 0;">金额说明</div>
+            <span class="lodging-popup-close" onclick="toggleAmountHint(false)">×</span>
+        </div>
+        <div class="tooltip-content">
+            <div>交通金额默认来自行程明细中已关联的票据金额。</div>
+            <div>住宿金额默认来自住宿明细中已关联的票据金额。</div>
+            <div>限额类金额默认来自该类目已选票据金额。</div>
+            <div>补助类无需票据，可直接填写或调整金额。</div>
+        </div>
+    </div>
+
+    <!-- Toast提示 -->
+    <div class="toast" id="toast"></div>
+
+    <!-- 引入公共日期选择器脚本 -->
+    <script src="/mobile/js/mobile-auth.js"></script>
+    <script src="/mobile/js/mobile-navigation.js"></script>
+    <script src="/mobile/js/common-datepicker.js"></script>
+    <script>
+        // 全局变量
+        const employeeId = localStorage.getItem('employeeId');
+        const attachmentToken = 'ATT' + Date.now() + Math.random().toString(16).slice(2);
+        const MAX_TRIP_COUNT = 6;
+        let tripInfoList = [];
+        let lodgingInfoList = [];
+        let editingTripInfoId = null;
+        let editingLodgingInfoId = null;
+        let currentTripCityPicker = null;
+        let currentLodgingCityPicker = false;
+        let currentLodgingDateField = null;
+        let currentLodgingDateDisplay = null;
+        let currentTravelDateField = null;
+        let currentTravelDateDisplay = null;
+        let cityList = [];
+        let currentTripReceipts = [];
+        let currentLodgingReceipts = [];
+        let availableReceipts = [];
+        let tempSelectedReceiptIds = [];
+        let currentReceiptTarget = null;
+        let companyId = '';
+        let currentCategories = [];
+        let selectedReceiptsData = {};
+        let currentSelectCategory = null;
+        let latestValidationData = null;
+        let memberBankInfo = null;
+        let attachmentList = [];
+        let createFieldConfig = {
+            showProjectName: false,
+            showProjectCode: false,
+            showLoanAmount: false
+        };
+        const urlParams = new URLSearchParams(window.location.search);
+        const editApplicationId = urlParams.get('id');
+        const isEditMode = !!editApplicationId;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!employeeId) {
+                showToast('未检测到登录信息，请从首页进入');
+                setTimeout(() => {
+                    window.location.href = '/mobile/app-login';
+                }, 1500);
+                return;
+            }
+            loadCityList();
+            loadTravelCategories();
+            if (isEditMode) {
+                loadEditApplicationData();
+            } else {
+                loadCreateFieldConfig();
+                loadMemberBankInfo();
+            }
+        });
+
+        async function loadCreateFieldConfig() {
+            try {
+                const response = await fetch(`/mobile/reimb/getCreateFieldConfig?employeeId=${employeeId}`);
+                const result = await response.json();
+                if (result.code === 0 && result.data) {
+                    createFieldConfig = normalizeCreateFieldConfig(result.data);
+                    renderCreateFieldConfig();
+                }
+            } catch (error) {
+                console.error('加载字段配置失败:', error);
+            }
+        }
+
+        function normalizeCreateFieldConfig(config) {
+            config = config || {};
+            return {
+                showProjectName: isSwitchEnabled(config.showProjectName),
+                showProjectCode: isSwitchEnabled(config.showProjectCode),
+                showLoanAmount: isSwitchEnabled(config.showLoanAmount)
+            };
+        }
+
+        function isSwitchEnabled(value) {
+            return value === true || value === 'true' || value === '1' || value === 1;
+        }
+
+        function renderCreateFieldConfig() {
+            toggleFieldGroup('projectName', createFieldConfig.showProjectName);
+            toggleFieldGroup('projectCode', createFieldConfig.showProjectCode);
+            toggleFieldGroup('loanAmount', createFieldConfig.showLoanAmount);
+        }
+
+        function toggleFieldGroup(inputId, visible) {
+            const input = document.getElementById(inputId);
+            if (input && input.closest('.form-group')) {
+                input.closest('.form-group').style.display = visible ? '' : 'none';
+                if (!visible) {
+                    input.value = '';
+                }
+            }
+        }
+
+        async function loadEditApplicationData() {
+            try {
+                const response = await fetch(`/mobile/reimb/getEditData?id=${editApplicationId}`);
+                const result = await response.json();
+                if (result.code !== 0 || !result.data) {
+                    showToast(result.msg || '加载申请数据失败');
+                    return;
+                }
+
+                fillEditApplicationData(result.data);
+            } catch (error) {
+                console.error('加载重新申请数据失败:', error);
+                showToast('加载申请数据失败');
+            }
+        }
+
+        function fillEditApplicationData(data) {
+            createFieldConfig = normalizeCreateFieldConfig(data.createFieldConfig);
+            renderCreateFieldConfig();
+            attachmentList = data.attachments || [];
+            renderAttachments();
+            document.getElementById('projectName').value = data.projectName || '';
+            document.getElementById('projectCode').value = data.projectCode || '';
+            document.getElementById('travelReason').value = data.reason || '';
+            document.getElementById('loanAmount').value = data.loanAmount || '';
+            document.getElementById('travelStartDate').value = formatDateOnly(data.startDate);
+            document.getElementById('travelEndDate').value = formatDateOnly(data.endDate);
+            document.getElementById('travelStartDateText').textContent = formatDateOnly(data.startDate) || '请选择出差开始时间';
+            document.getElementById('travelEndDateText').textContent = formatDateOnly(data.endDate) || '请选择出差结束时间';
+            document.getElementById('travelStartDateText').classList.toggle('placeholder', !data.startDate);
+            document.getElementById('travelEndDateText').classList.toggle('placeholder', !data.endDate);
+
+            if (data.bankAccountName || data.bankName || data.bankCardNo) {
+                memberBankInfo = {
+                    accountName: data.bankAccountName,
+                    bankName: data.bankName,
+                    paySysBankCode: data.paySysBankCode,
+                    bankCardNo: data.bankCardNo
+                };
+                renderBankCardSummary();
+            }
+
+            tripInfoList = (data.tripInfoList || []).map(trip => ({
+                id: trip.id,
+                tripType: trip.tripType || '1',
+                departureCity: trip.departureCity,
+                destinationCity: trip.destinationCity,
+                departureTime: trip.departureTime,
+                arrivalTime: trip.arrivalTime,
+                seatInfo: trip.seatInfo,
+                ticketPrice: trip.ticketPrice,
+                receipts: trip.receipts || []
+            }));
+            lodgingInfoList = data.lodgingInfoList || [];
+
+            selectedReceiptsData = {};
+            (data.categoryDetails || []).forEach(detail => {
+                selectedReceiptsData[detail.categoryCode] = {
+                    receipts: (detail.receipts || []).map(receipt => receipt.id),
+                    totalAmount: detail.receiptTotalAmount || 0,
+                    details: detail.receipts || [],
+                    configType: detail.configType,
+                    manualAmount: detail.configType === '1' ? (detail.manualSubsidyAmount || 0) : (detail.actualMaxAmount || 0),
+                    manualOverride: true
+                };
+            });
+
+            renderTripInfoList();
+            renderLodgingInfoList();
+            renderCategories(currentCategories);
+            calculateValidation();
+        }
+
+        function formatDateOnly(dateStr) {
+            if (!dateStr) {
+                return '';
+            }
+            return String(dateStr).split(' ')[0];
+        }
+
+        async function loadMemberBankInfo() {
+            try {
+                const response = await fetch(`/mobile/bankCardInfo?memberId=${employeeId}`);
+                const result = await response.json();
+                if (result.code === 0) {
+                    memberBankInfo = result.data || null;
+                    renderBankCardSummary();
+                }
+            } catch (error) {
+                console.error('加载银行卡信息失败:', error);
+            }
+        }
+
+        function renderBankCardSummary() {
+            const summaryEl = document.getElementById('bankCardSummary');
+            if (!summaryEl) {
+                return;
+            }
+
+            if (memberBankInfo && memberBankInfo.accountName && memberBankInfo.bankName && memberBankInfo.bankCardNo) {
+                summaryEl.classList.remove('empty');
+                summaryEl.innerHTML = `
+                    <div>账户名称：${memberBankInfo.accountName}</div>
+                    <div>开户银行：${memberBankInfo.bankName}</div>
+                    <div>联行号：${memberBankInfo.paySysBankCode || '-'}</div>
+                    <div>银行卡号：${maskBankCardNo(memberBankInfo.bankCardNo)}</div>
+                `;
+                return;
+            }
+
+            summaryEl.classList.add('empty');
+            summaryEl.textContent = '未维护银行卡信息，提交前需填写并保存。';
+        }
+
+        function maskBankCardNo(bankCardNo) {
+            if (!bankCardNo || bankCardNo.length < 8) {
+                return bankCardNo || '';
+            }
+            return `${bankCardNo.slice(0, 4)} **** **** ${bankCardNo.slice(-4)}`;
+        }
+
+        async function loadTravelCategories() {
+            try {
+                const memberResponse = await fetch(`/mobile/receipt/getMemberInfo?memberId=${employeeId}`);
+                const memberResult = await memberResponse.json();
+
+                if (!(memberResult.code === 0 && memberResult.data)) {
+                    document.getElementById('categoryList').innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">获取企业信息失败</div>';
+                    return;
+                }
+
+                companyId = memberResult.data.companyId || '';
+                const response = await fetch(`/mobile/reimb/getTravelCategories?companyId=${companyId}`);
+                const result = await response.json();
+
+                if (result.code === 0 && result.data) {
+                    renderCategories(sortTravelCategories(result.data));
+                } else {
+                    document.getElementById('categoryList').innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">暂无费用明细</div>';
+                }
+            } catch (error) {
+                console.error('加载差旅类目失败:', error);
+                document.getElementById('categoryList').innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">加载失败，请重试</div>';
+            }
+        }
+
+        function sortTravelCategories(categories) {
+            const categoryOrder = {
+                transport: 1,
+                local_transport: 2,
+                accommodation: 3,
+                dining: 4,
+                no_sleeper_subsidy: 5,
+                other: 6
+            };
+
+            return [...categories].sort((a, b) => {
+                const orderA = Number.isFinite(parseInt(a.sortOrder, 10)) ? parseInt(a.sortOrder, 10) : (categoryOrder[a.categoryCode] || 999);
+                const orderB = Number.isFinite(parseInt(b.sortOrder, 10)) ? parseInt(b.sortOrder, 10) : (categoryOrder[b.categoryCode] || 999);
+                if (orderA !== orderB) {
+                    return orderA - orderB;
+                }
+                return (a.categoryName || '').localeCompare(b.categoryName || '');
+            });
+        }
+
+        function renderCategories(categories) {
+            const categoryList = document.getElementById('categoryList');
+            currentCategories = categories;
+
+            if (!categories || categories.length === 0) {
+                categoryList.innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">暂无费用明细</div>';
+                document.getElementById('subsidyInputContainer').innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            categories.forEach(category => {
+                const configTypeText = category.configType === '1' ? '补助' : '限额';
+                html += `
+                    <div class="category-item" data-category="${category.categoryCode}">
+                        <div class="category-info">
+                            <div class="category-name">${category.categoryName}</div>
+                            <div class="category-desc">${configTypeText}</div>
+                        </div>
+                `;
+
+                if (category.categoryCode === 'transport' || category.categoryCode === 'accommodation') {
+                    const categoryAmount = getCategoryDisplayAmount(category);
+                    html += `
+                        <div class="category-action">
+                            <div class="category-amount">￥${categoryAmount.toFixed(2)}</div>
+                            <div class="category-tip">${category.categoryCode === 'transport' ? '固定为行程关联票据金额' : '金额来自住宿关联票据，可调整'}</div>
+                        </div>
+                    `;
+                } else if (category.configType === '2') {
+                    const selectedData = selectedReceiptsData[category.categoryCode];
+                    const receiptCount = selectedData ? selectedData.receipts.length : 0;
+                    const categoryAmount = getCategoryDisplayAmount(category);
+                    html += `
+                        <div class="category-action">
+                            <button type="button" class="upload-btn" onclick="selectCategoryReceipts('${category.categoryCode}')">
+                                选择票据
+                                ${receiptCount > 0 ? `<span class="receipt-count">${receiptCount}</span>` : ''}
+                            </button>
+                            ${receiptCount > 0 ? `<div class="category-amount">￥${categoryAmount.toFixed(2)}</div>` : ''}
+                        </div>
+                    `;
+                } else {
+                    if (!selectedReceiptsData[category.categoryCode]) {
+                        selectedReceiptsData[category.categoryCode] = {
+                            receipts: [],
+                            totalAmount: 0,
+                            details: [],
+                            configType: category.configType,
+                            manualAmount: 0
+                        };
+                    }
+
+                    const manualAmount = getCategoryDisplayAmount(category);
+                    html += `
+                        <div class="category-action">
+                            <div class="category-amount" style="color: #52c41a;">${manualAmount > 0 ? `补助 ￥${manualAmount.toFixed(2)}` : '待填写补助金额'}</div>
+                            <div class="category-tip">补助类目无需选择票据，可直接调整金额</div>
+                        </div>
+                    `;
+                }
+
+                html += '</div>';
+            });
+
+            categoryList.innerHTML = html;
+            updateCategorySummary();
+        }
+
+        function updateCategorySummary() {
+            const subsidyInputContainer = document.getElementById('subsidyInputContainer');
+            const editableCategories = currentCategories;
+
+            if (editableCategories.length === 0) {
+                subsidyInputContainer.innerHTML = '';
+                return;
+            }
+
+            let subsidyHtml = '<div class="subsidy-input-container"><div class="subsidy-input-title">费用金额调整 <span class="hint-icon" onclick="toggleAmountHint(true)">?</span></div>';
+            editableCategories.forEach(category => {
+                const existingValue = getCategoryDisplayAmount(category);
+                const isTransport = category.categoryCode === 'transport';
+                const placeholder = isTransport
+                    ? '按票据金额自动生成'
+                    : (category.configType === '2' || category.categoryCode === 'accommodation'
+                    ? '可按票据金额调整'
+                    : '请输入金额');
+                subsidyHtml += `
+                    <div class="subsidy-input-item">
+                        <span class="subsidy-label">${category.categoryName}</span>
+                        <div class="subsidy-field">
+                            <input type="number" class="subsidy-input" value="${existingValue}" placeholder="${placeholder}" step="0.01" min="0" ${isTransport ? 'readonly' : ''} onchange="updateSubsidyAmount('${category.categoryCode}', this.value)">
+                        </div>
+                    </div>
+                `;
+            });
+            subsidyHtml += '</div>';
+            subsidyInputContainer.innerHTML = subsidyHtml;
+        }
+
+        function toggleAmountHint(show) {
+            const popover = document.getElementById('amountHintPopover');
+            const overlay = document.getElementById('overlay');
+            if (!popover) {
+                return;
+            }
+
+            if (show) {
+                popover.classList.add('show');
+                overlay.classList.add('show');
+                document.body.classList.add('popup-open');
+            } else {
+                popover.classList.remove('show');
+                overlay.classList.remove('show');
+                document.body.classList.remove('popup-open');
+                restoreParentPopupState();
+            }
+        }
+
+        function updateSubsidyAmount(categoryCode, value) {
+            if (categoryCode === 'transport') {
+                getSpecialCategoryAmount(categoryCode);
+                renderCategories(currentCategories);
+                calculateValidation();
+                return;
+            }
+
+            const amount = parseFloat(value) || 0;
+            if (!selectedReceiptsData[categoryCode]) {
+                selectedReceiptsData[categoryCode] = {
+                    receipts: [],
+                    totalAmount: 0,
+                    details: [],
+                    configType: currentCategories.find(c => c.categoryCode === categoryCode)?.configType || '1'
+                };
+            }
+            selectedReceiptsData[categoryCode].manualAmount = amount;
+            selectedReceiptsData[categoryCode].manualOverride = true;
+            renderCategories(currentCategories);
+            calculateValidation();
+        }
+
+        function syncTravelDateRangeFromTrips(forceOverwrite) {
+            if (!tripInfoList.length) {
+                return;
+            }
+
+            const departureDates = tripInfoList
+                .map(trip => trip.departureTime)
+                .filter(Boolean)
+                .map(dateStr => dateStr.split(' ')[0])
+                .sort();
+            const arrivalDates = tripInfoList
+                .map(trip => trip.arrivalTime)
+                .filter(Boolean)
+                .map(dateStr => dateStr.split(' ')[0])
+                .sort();
+
+            if (!departureDates.length || !arrivalDates.length) {
+                return;
+            }
+
+            const startField = document.getElementById('travelStartDate');
+            const endField = document.getElementById('travelEndDate');
+            const startText = document.getElementById('travelStartDateText');
+            const endText = document.getElementById('travelEndDateText');
+
+            if (forceOverwrite || !startField.value) {
+                startField.value = departureDates[0];
+                startText.textContent = departureDates[0];
+                startText.classList.remove('placeholder');
+            }
+
+            if (forceOverwrite || !endField.value) {
+                endField.value = arrivalDates[arrivalDates.length - 1];
+                endText.textContent = arrivalDates[arrivalDates.length - 1];
+                endText.classList.remove('placeholder');
+            }
+        }
+
+        function getCategoryDisplayAmount(category) {
+            if (category.categoryCode === 'transport' || category.categoryCode === 'accommodation') {
+                return getSpecialCategoryAmount(category.categoryCode);
+            }
+
+            const selectedData = selectedReceiptsData[category.categoryCode];
+            if (!selectedData) {
+                return 0;
+            }
+
+            const manualAmount = parseFloat(selectedData.manualAmount);
+            if (selectedData.manualOverride && !Number.isNaN(manualAmount)) {
+                return manualAmount;
+            }
+
+            if (category.configType === '2') {
+                const totalAmount = parseFloat(selectedData.totalAmount || 0);
+                if (!selectedData.manualOverride) {
+                    selectedData.manualAmount = totalAmount;
+                }
+                return totalAmount;
+            }
+
+            return Number.isNaN(manualAmount) ? 0 : manualAmount;
+        }
+
+        function getSpecialCategoryAmount(categoryCode) {
+            if (categoryCode === 'transport') {
+                const sourceList = tripInfoList;
+                let totalAmount = 0;
+                sourceList.forEach(item => {
+                    (item.receipts || []).forEach(receipt => {
+                        totalAmount += parseFloat(receipt.totalAmount || receipt.amount || 0);
+                    });
+                });
+
+                if (!selectedReceiptsData[categoryCode]) {
+                    selectedReceiptsData[categoryCode] = {
+                        receipts: [],
+                        totalAmount: 0,
+                        details: [],
+                        configType: currentCategories.find(c => c.categoryCode === categoryCode)?.configType || '2'
+                    };
+                }
+                selectedReceiptsData[categoryCode].manualAmount = totalAmount;
+                selectedReceiptsData[categoryCode].manualOverride = false;
+                return totalAmount;
+            }
+
+            const savedAmount = parseFloat(selectedReceiptsData[categoryCode]?.manualAmount);
+            if (selectedReceiptsData[categoryCode]?.manualOverride && !Number.isNaN(savedAmount)) {
+                return savedAmount;
+            }
+
+            const sourceList = categoryCode === 'transport' ? tripInfoList : lodgingInfoList;
+            let totalAmount = 0;
+            sourceList.forEach(item => {
+                (item.receipts || []).forEach(receipt => {
+                    totalAmount += parseFloat(receipt.totalAmount || receipt.amount || 0);
+                });
+            });
+
+            if (!selectedReceiptsData[categoryCode]) {
+                selectedReceiptsData[categoryCode] = {
+                    receipts: [],
+                    totalAmount: 0,
+                    details: [],
+                    configType: currentCategories.find(c => c.categoryCode === categoryCode)?.configType || '1',
+                    manualAmount: totalAmount,
+                    manualOverride: false
+                };
+            } else if (!selectedReceiptsData[categoryCode].manualOverride) {
+                selectedReceiptsData[categoryCode].manualAmount = totalAmount;
+            }
+
+            return selectedReceiptsData[categoryCode].manualAmount || 0;
+        }
+
+        function selectCategoryReceipts(categoryCode) {
+            currentReceiptTarget = 'category';
+            currentSelectCategory = categoryCode;
+            tempSelectedReceiptIds = (selectedReceiptsData[categoryCode]?.receipts || []).map(receiptId => String(receiptId));
+            document.getElementById('receiptPopupTitle').textContent = `选择${getCategoryDisplayName(categoryCode)}票据`;
+            document.getElementById('receiptListContainer').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>${getReceiptLoadingText(categoryCode)}</div>
+                </div>
+            `;
+            document.getElementById('receiptPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+            loadCategoryAvailableReceipts(categoryCode);
+        }
+
+        async function loadCategoryAvailableReceipts(categoryCode) {
+            try {
+                const existingReceiptIds = (selectedReceiptsData[categoryCode]?.receipts || []).map(receiptId => String(receiptId));
+                let currentReceipts = [];
+                if (existingReceiptIds.length > 0) {
+                    for (const receiptId of existingReceiptIds) {
+                        try {
+                            const response = await fetch(`/mobile/receipt/detailData?id=${receiptId}`);
+                            const result = await response.json();
+                            if (result.code === 0 && result.data) {
+                                currentReceipts.push(result.data.basic || result.data);
+                            }
+                        } catch (error) {
+                            console.error('加载票据详情失败:', receiptId, error);
+                        }
+                    }
+                }
+
+                let otherReceipts = [];
+                const response = await fetch(`/mobile/reimb/getPendingReceipts?employeeId=${employeeId}&categoryCode=${categoryCode}`);
+                const result = await response.json();
+                if (result.code === 0 && result.data) {
+                    otherReceipts = result.data.filter(receipt => !existingReceiptIds.includes(getReceiptId(receipt)));
+                }
+
+                availableReceipts = [...currentReceipts, ...otherReceipts];
+                tempSelectedReceiptIds = [...existingReceiptIds];
+                renderReceiptList();
+            } catch (error) {
+                console.error('加载类目票据失败:', error);
+                document.getElementById('receiptListContainer').innerHTML = `<div style="text-align: center; padding: 40px; color: #999;">${getReceiptLoadErrorText(categoryCode)}</div>`;
+            }
+        }
+
+        function getCategoryDisplayName(categoryCode) {
+            return currentCategories.find(c => c.categoryCode === categoryCode)?.categoryName || '票据';
+        }
+
+        function getReceiptLoadingText(categoryCode) {
+            const loadingTextMap = {
+                transport: '加载交通票据中...',
+                accommodation: '加载住宿票据中...',
+                local_transport: '加载市内交通票据中...',
+                other: '加载其他票据中...'
+            };
+            return loadingTextMap[categoryCode] || `加载${getCategoryDisplayName(categoryCode)}票据中...`;
+        }
+
+        function getReceiptLoadErrorText(categoryCode) {
+            return `${getCategoryDisplayName(categoryCode)}票据加载失败，请重试`;
+        }
+
+        const originalCloseDatePicker = window.closeDatePicker;
+        const originalConfirmDate = window.confirmDate;
+        window.closeDatePicker = function() {
+            if (typeof originalCloseDatePicker === 'function') {
+                originalCloseDatePicker();
+            }
+            restoreParentPopupState();
+        };
+
+        window.confirmDate = function(displayElementId, callback) {
+            const wrappedCallback = function(date, dateStr) {
+                if (currentLodgingDateField) {
+                    const hiddenField = document.getElementById(currentLodgingDateField);
+                    const displayField = document.getElementById(currentLodgingDateDisplay);
+                    if (hiddenField) {
+                        hiddenField.value = dateStr;
+                    }
+                    if (displayField) {
+                        displayField.textContent = dateStr;
+                        displayField.classList.remove('placeholder');
+                    }
+                    currentLodgingDateField = null;
+                    currentLodgingDateDisplay = null;
+                }
+
+                if (callback && typeof callback === 'function') {
+                    callback(date, dateStr);
+                }
+
+                if (currentTravelDateField) {
+                    const hiddenField = document.getElementById(currentTravelDateField);
+                    const displayField = document.getElementById(currentTravelDateDisplay);
+                    if (hiddenField) {
+                        hiddenField.value = dateStr;
+                    }
+                    if (displayField) {
+                        displayField.textContent = dateStr;
+                        displayField.classList.remove('placeholder');
+                    }
+                    currentTravelDateField = null;
+                    currentTravelDateDisplay = null;
+                    syncTravelDateRangeFromTrips(false);
+                    calculateValidation();
+                }
+            };
+
+            return originalConfirmDate(displayElementId, wrappedCallback);
+        };
+
+        function restoreParentPopupState() {
+            const tripPopup = document.getElementById('tripInfoPopup');
+            const lodgingPopup = document.getElementById('lodgingInfoPopup');
+            const cityPopup = document.getElementById('cityPopup');
+            const receiptPopup = document.getElementById('receiptPopup');
+            const datePopup = document.getElementById('datePopup');
+            const overlay = document.getElementById('overlay');
+
+            if ((tripPopup.classList.contains('show') || lodgingPopup.classList.contains('show')) && !cityPopup.classList.contains('show') && !receiptPopup.classList.contains('show') && !datePopup.classList.contains('show')) {
+                overlay.classList.add('show');
+                document.body.classList.add('popup-open');
+            }
+        }
+
+        function openTravelDatePicker(hiddenFieldId, displayElementId, title) {
+            currentTravelDateField = hiddenFieldId;
+            currentTravelDateDisplay = displayElementId;
+            const initialValue = document.getElementById(hiddenFieldId).value;
+            openDatePicker(hiddenFieldId, displayElementId, false, initialValue);
+            const titleEl = document.getElementById('datePopupTitle');
+            if (titleEl) {
+                titleEl.textContent = title;
+            }
+        }
+
+        // 加载城市列表
+        async function loadCityList() {
+            try {
+                const response = await fetch('/chengyun/city/mobileCityLevel2List');
+                const result = await response.json();
+                if (result.code === 0) {
+                    cityList = result.data || [];
+                    renderCityList(cityList);
+                } else {
+                    showToast('加载城市列表失败');
+                }
+            } catch (error) {
+                console.error('加载城市列表失败:', error);
+                showToast('网络错误，请重试');
+            }
+        }
+
+        // 打开行程城市选择器
+        function openTripCityPicker(field) {
+            currentTripCityPicker = field;
+            document.querySelector('.city-popup-title').textContent = field === 'departure' ? '选择出发地' : '选择目的地';
+            document.getElementById('citySearchInput').value = '';
+            renderCityList(cityList);
+            document.getElementById('tripInfoPopup').classList.add('city-selecting');
+            document.getElementById('cityPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+        }
+
+        // 渲染城市列表
+        function renderCityList(cities) {
+            const container = document.getElementById('cityList');
+            if (cities.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">未找到匹配的城市</div>';
+                return;
+            }
+
+            let html = '';
+            cities.forEach(city => {
+                const cityLabel = city.dictLabel || city.cityShortName || city.cityName || '';
+                const cityCode = city.dictValue || city.cityCode || cityLabel;
+                let currentValue = '';
+                if (currentLodgingCityPicker) {
+                    currentValue = document.getElementById('lodgingLocation').value;
+                } else {
+                    currentValue = currentTripCityPicker === 'departure'
+                        ? document.getElementById('tripDepartureCity').value
+                        : document.getElementById('tripDestinationCity').value;
+                }
+                const selectedClass = cityLabel === currentValue ? ' selected' : '';
+                html += `
+                    <div class="city-item${selectedClass}" onclick="selectCity('${cityLabel.replace(/'/g, "\\'")}', '${String(cityCode).replace(/'/g, "\\'")}')">
+                        <div class="city-item-name">${cityLabel}</div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 搜索城市
+        function searchCity() {
+            const keyword = document.getElementById('citySearchInput').value.trim().toLowerCase();
+            if (!keyword) {
+                renderCityList(cityList);
+                return;
+            }
+
+            const filtered = cityList.filter(city => 
+                (city.dictLabel || city.cityShortName || city.cityName || '').toLowerCase().includes(keyword)
+            );
+            renderCityList(filtered);
+        }
+
+        // 选择城市
+        function selectCity(cityName, cityCode) {
+            if (currentLodgingCityPicker) {
+                document.getElementById('lodgingLocation').value = cityName;
+                document.getElementById('lodgingLocationCode').value = cityCode || cityName;
+                const text = document.getElementById('lodgingLocationText');
+                text.textContent = cityName;
+                text.classList.remove('placeholder');
+            } else if (currentTripCityPicker === 'departure') {
+                document.getElementById('tripDepartureCity').value = cityName;
+                const text = document.getElementById('tripDepartureCityText');
+                text.textContent = cityName;
+                text.classList.remove('placeholder');
+            } else if (currentTripCityPicker === 'destination') {
+                document.getElementById('tripDestinationCity').value = cityName;
+                const text = document.getElementById('tripDestinationCityText');
+                text.textContent = cityName;
+                text.classList.remove('placeholder');
+            }
+            closeCityPopup();
+        }
+
+        // 关闭城市选择器
+        function closeCityPopup() {
+            document.getElementById('cityPopup').classList.remove('show');
+            document.getElementById('tripInfoPopup').classList.remove('city-selecting');
+            document.getElementById('citySearchInput').value = '';
+            currentTripCityPicker = null;
+            currentLodgingCityPicker = false;
+            restoreParentPopupState();
+        }
+
+        // 打开日期选择器
+        function openTripDatePicker(hiddenFieldId, displayElementId) {
+            const initialValue = document.getElementById(hiddenFieldId).value;
+            openDatePicker(hiddenFieldId, displayElementId, true, initialValue);
+        }
+
+        // ==================== 行程信息管理 ====================
+
+        // 添加行程信息
+        function addTripInfo() {
+            if (tripInfoList.length >= MAX_TRIP_COUNT) {
+                showToast('最多添加6个行程');
+                return;
+            }
+
+            editingTripInfoId = null;
+            currentTripReceipts = [];
+            document.getElementById('tripInfoPopupTitle').textContent = '添加行程';
+            document.getElementById('tripInfoId').value = '';
+            document.getElementById('tripType').value = '1';
+            updateTripTypeDisplay();
+            document.getElementById('tripDepartureCity').value = '';
+            document.getElementById('tripDestinationCity').value = '';
+            document.getElementById('tripDepartureCityText').textContent = '请选择出发地';
+            document.getElementById('tripDepartureCityText').classList.add('placeholder');
+            document.getElementById('tripDestinationCityText').textContent = '请选择目的地';
+            document.getElementById('tripDestinationCityText').classList.add('placeholder');
+            document.getElementById('tripDepartureTime').value = '';
+            document.getElementById('tripArrivalTime').value = '';
+            document.getElementById('tripDepartureTimeText').textContent = '请选择出发时间';
+            document.getElementById('tripArrivalTimeText').textContent = '请选择到达时间';
+            document.getElementById('tripDepartureTimeText').classList.add('placeholder');
+            document.getElementById('tripArrivalTimeText').classList.add('placeholder');
+            renderSelectedReceipts();
+            
+            document.getElementById('tripInfoPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+        }
+
+        // 编辑行程信息
+        function editTripInfo(index) {
+            const tripInfo = tripInfoList[index];
+            editingTripInfoId = index;
+            currentTripReceipts = tripInfo.receipts || [];
+            
+            document.getElementById('tripInfoPopupTitle').textContent = '编辑行程';
+            document.getElementById('tripInfoId').value = tripInfo.id || '';
+            document.getElementById('tripType').value = tripInfo.tripType || '1';
+            updateTripTypeDisplay();
+            document.getElementById('tripDepartureCity').value = tripInfo.departureCity || '';
+            document.getElementById('tripDestinationCity').value = tripInfo.destinationCity || '';
+            document.getElementById('tripDepartureCityText').textContent = tripInfo.departureCity || '请选择出发地';
+            document.getElementById('tripDestinationCityText').textContent = tripInfo.destinationCity || '请选择目的地';
+            document.getElementById('tripDepartureCityText').classList.toggle('placeholder', !tripInfo.departureCity);
+            document.getElementById('tripDestinationCityText').classList.toggle('placeholder', !tripInfo.destinationCity);
+            document.getElementById('tripDepartureTime').value = tripInfo.departureTime || '';
+            document.getElementById('tripArrivalTime').value = tripInfo.arrivalTime || '';
+            document.getElementById('tripDepartureTimeText').textContent = tripInfo.departureTime || '请选择出发时间';
+            document.getElementById('tripArrivalTimeText').textContent = tripInfo.arrivalTime || '请选择到达时间';
+            document.getElementById('tripDepartureTimeText').classList.toggle('placeholder', !tripInfo.departureTime);
+            document.getElementById('tripArrivalTimeText').classList.toggle('placeholder', !tripInfo.arrivalTime);
+            renderSelectedReceipts();
+            
+            document.getElementById('tripInfoPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+        }
+
+        // 删除行程信息
+        function deleteTripInfo(index) {
+            if (confirm('确定要删除这条行程信息吗？')) {
+                tripInfoList.splice(index, 1);
+                renderTripInfoList();
+                renderLodgingInfoList();
+                renderCategories(currentCategories);
+                syncTravelDateRangeFromTrips(true);
+                calculateValidation();
+                showToast('删除成功');
+            }
+        }
+
+        // 关闭行程信息弹窗
+        function closeTripInfoPopup() {
+            document.getElementById('tripInfoPopup').classList.remove('show');
+            document.getElementById('tripInfoPopup').classList.remove('city-selecting');
+            document.getElementById('overlay').classList.remove('show');
+            document.body.classList.remove('popup-open');
+        }
+
+        // 保存行程信息
+        function saveTripInfo() {
+            const tripInfo = {
+                id: document.getElementById('tripInfoId').value,
+                tripType: document.getElementById('tripType').value || '1',
+                departureCity: document.getElementById('tripDepartureCity').value,
+                destinationCity: document.getElementById('tripDestinationCity').value,
+                departureTime: document.getElementById('tripDepartureTime').value,
+                arrivalTime: document.getElementById('tripArrivalTime').value,
+                receipts: currentTripReceipts
+            };
+
+            // 验证必填字段
+            if (!tripInfo.departureCity) {
+                showToast('请选择出发地');
+                return;
+            }
+
+            if (!tripInfo.destinationCity) {
+                showToast('请选择目的地');
+                return;
+            }
+
+            if (!tripInfo.departureTime) {
+                showToast('请选择出发时间');
+                return;
+            }
+
+            if (!tripInfo.arrivalTime) {
+                showToast('请选择到达时间');
+                return;
+            }
+
+            if (new Date(tripInfo.departureTime.replace(' ', 'T') + ':00') > new Date(tripInfo.arrivalTime.replace(' ', 'T') + ':00')) {
+                showToast('出发时间不能晚于到达时间');
+                return;
+            }
+
+            if (editingTripInfoId !== null && editingTripInfoId >= 0) {
+                // 编辑模式
+                tripInfoList[editingTripInfoId] = tripInfo;
+            } else {
+                // 新增模式
+                if (tripInfoList.length >= MAX_TRIP_COUNT) {
+                    showToast('最多添加6个行程');
+                    return;
+                }
+                tripInfoList.push(tripInfo);
+            }
+
+            closeTripInfoPopup();
+            renderTripInfoList();
+            renderLodgingInfoList();
+            renderCategories(currentCategories);
+            syncTravelDateRangeFromTrips(true);
+            calculateValidation();
+            showToast('保存成功');
+        }
+
+        // 渲染行程信息列表
+        function renderTripInfoList() {
+            const container = document.getElementById('tripInfoList');
+            
+            if (tripInfoList.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">暂无行程信息，点击右上角添加</div>';
+                return;
+            }
+
+            let html = '';
+            tripInfoList.forEach((trip, index) => {
+                const receiptCount = trip.receipts ? trip.receipts.length : 0;
+                html += `
+                    <div style="background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div style="font-weight: 600; color: #333;">行程 ${index + 1} · ${getTripTypeText(trip.tripType)}</div>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" onclick="editTripInfo(${index})" style="background: #667eea; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">编辑</button>
+                                <button type="button" onclick="deleteTripInfo(${index})" style="background: #ff4d4f; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">删除</button>
+                            </div>
+                        </div>
+                        <div style="font-size: 13px; color: #666; line-height: 1.8;">
+                            <div>${trip.departureCity} → ${trip.destinationCity}</div>
+                            <div>出发：${trip.departureTime || '-'}</div>
+                            <div>到达：${trip.arrivalTime || '-'}</div>
+                            ${receiptCount > 0 ? `<div style="color: #667eea;">已关联 ${receiptCount} 张票据</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            renderLodgingLocationOptions();
+        }
+
+        function getTripTypeText(tripType) {
+            if (tripType === '2') return '飞机';
+            if (tripType === '3') return '汽车';
+            return '火车';
+        }
+
+        function toggleTripTypeOptions() {
+            const trigger = document.getElementById('tripTypeTrigger');
+            const options = document.getElementById('tripTypeOptions');
+            if (!trigger || !options) return;
+            trigger.classList.toggle('active');
+            options.classList.toggle('show');
+        }
+
+        function setTripType(value) {
+            document.getElementById('tripType').value = value;
+            updateTripTypeDisplay();
+            closeTripTypeOptions();
+        }
+
+        function updateTripTypeDisplay() {
+            const value = document.getElementById('tripType').value || '1';
+            const text = getTripTypeText(value);
+            const textEl = document.getElementById('tripTypeText');
+            if (textEl) textEl.textContent = text;
+            document.querySelectorAll('#tripTypeOptions .custom-select-option').forEach(option => {
+                option.classList.toggle('active', option.dataset.value === value);
+            });
+        }
+
+        function closeTripTypeOptions() {
+            const trigger = document.getElementById('tripTypeTrigger');
+            const options = document.getElementById('tripTypeOptions');
+            if (trigger) trigger.classList.remove('active');
+            if (options) options.classList.remove('show');
+        }
+
+        function getTripCityOptions() {
+            const citySet = new Set();
+            tripInfoList.forEach(trip => {
+                if (trip.departureCity) {
+                    citySet.add(trip.departureCity);
+                }
+                if (trip.destinationCity) {
+                    citySet.add(trip.destinationCity);
+                }
+            });
+            return Array.from(citySet);
+        }
+
+        function renderLodgingLocationOptions(selectedValue) {
+            const hiddenField = document.getElementById('lodgingLocation');
+            const codeField = document.getElementById('lodgingLocationCode');
+            const textEl = document.getElementById('lodgingLocationText');
+            if (!hiddenField || !codeField || !textEl) {
+                return;
+            }
+
+            const cityOptions = getTripCityOptions();
+            let resolvedValue = selectedValue || '';
+            if (resolvedValue && !cityOptions.includes(resolvedValue)) {
+                resolvedValue = selectedValue;
+            }
+            hiddenField.value = resolvedValue;
+            codeField.value = resolvedValue;
+            textEl.textContent = resolvedValue || '请选择住宿地点';
+            textEl.classList.toggle('placeholder', !resolvedValue);
+        }
+
+        function openLodgingLocationPicker() {
+            const cityOptions = getTripCityOptions();
+            if (cityOptions.length === 0) {
+                showToast('请先添加行程，再选择住宿地点');
+                return;
+            }
+
+            currentLodgingCityPicker = true;
+            document.querySelector('.city-popup-title').textContent = '选择住宿地点';
+            document.getElementById('citySearchInput').value = '';
+            renderCityList(cityOptions.map(city => ({ dictLabel: city })));
+            document.getElementById('cityPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+        }
+
+        function openLodgingDatePicker(hiddenFieldId, displayElementId) {
+            const initialValue = document.getElementById(hiddenFieldId).value;
+            currentLodgingDateField = hiddenFieldId;
+            currentLodgingDateDisplay = displayElementId;
+            openDatePicker(hiddenFieldId, displayElementId, false, initialValue);
+            const title = document.getElementById('datePopupTitle');
+            if (title) {
+                title.textContent = hiddenFieldId === 'lodgingCheckInDate' ? '选择入住日期' : '选择离店日期';
+            }
+        }
+
+        function addLodgingInfo() {
+            const cityOptions = getTripCityOptions();
+            if (cityOptions.length === 0) {
+                showToast('请先添加行程，再添加住宿');
+                return;
+            }
+
+            editingLodgingInfoId = null;
+            document.getElementById('lodgingInfoPopupTitle').textContent = '添加住宿';
+            document.getElementById('lodgingInfoId').value = '';
+            document.getElementById('lodgingHotelName').value = '';
+            document.getElementById('lodgingCheckInDate').value = '';
+            document.getElementById('lodgingCheckOutDate').value = '';
+            document.getElementById('lodgingLocationCode').value = '';
+            currentLodgingReceipts = [];
+            document.getElementById('lodgingCheckInDateText').textContent = '请选择入住日期';
+            document.getElementById('lodgingCheckOutDateText').textContent = '请选择离店日期';
+            document.getElementById('lodgingCheckInDateText').classList.add('placeholder');
+            document.getElementById('lodgingCheckOutDateText').classList.add('placeholder');
+            renderLodgingLocationOptions('');
+            renderSelectedLodgingReceipts();
+
+            document.getElementById('lodgingInfoPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+        }
+
+        function editLodgingInfo(index) {
+            const lodgingInfo = lodgingInfoList[index];
+            editingLodgingInfoId = index;
+            document.getElementById('lodgingInfoPopupTitle').textContent = '编辑住宿';
+            document.getElementById('lodgingInfoId').value = lodgingInfo.id || '';
+            document.getElementById('lodgingHotelName').value = lodgingInfo.hotelName || '';
+            document.getElementById('lodgingCheckInDate').value = lodgingInfo.checkInDate || '';
+            document.getElementById('lodgingCheckOutDate').value = lodgingInfo.checkOutDate || '';
+            document.getElementById('lodgingLocationCode').value = lodgingInfo.locationCode || lodgingInfo.location || '';
+            currentLodgingReceipts = lodgingInfo.receipts || [];
+            document.getElementById('lodgingCheckInDateText').textContent = lodgingInfo.checkInDate || '请选择入住日期';
+            document.getElementById('lodgingCheckOutDateText').textContent = lodgingInfo.checkOutDate || '请选择离店日期';
+            document.getElementById('lodgingCheckInDateText').classList.toggle('placeholder', !lodgingInfo.checkInDate);
+            document.getElementById('lodgingCheckOutDateText').classList.toggle('placeholder', !lodgingInfo.checkOutDate);
+            renderLodgingLocationOptions(lodgingInfo.location || '');
+            renderSelectedLodgingReceipts();
+
+            document.getElementById('lodgingInfoPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+        }
+
+        function closeLodgingInfoPopup() {
+            document.getElementById('lodgingInfoPopup').classList.remove('show');
+            document.getElementById('overlay').classList.remove('show');
+            document.body.classList.remove('popup-open');
+        }
+
+        function saveLodgingInfo() {
+            const lodgingInfo = {
+                id: document.getElementById('lodgingInfoId').value,
+                location: document.getElementById('lodgingLocation').value,
+                locationCode: document.getElementById('lodgingLocationCode').value,
+                hotelName: document.getElementById('lodgingHotelName').value.trim(),
+                checkInDate: document.getElementById('lodgingCheckInDate').value,
+                checkOutDate: document.getElementById('lodgingCheckOutDate').value,
+                receipts: currentLodgingReceipts
+            };
+
+            if (!lodgingInfo.location) {
+                showToast('请选择住宿地点');
+                return;
+            }
+
+            if (!lodgingInfo.checkInDate) {
+                showToast('请选择入住日期');
+                return;
+            }
+
+            if (!lodgingInfo.checkOutDate) {
+                showToast('请选择离店日期');
+                return;
+            }
+
+            if (new Date(lodgingInfo.checkInDate) > new Date(lodgingInfo.checkOutDate)) {
+                showToast('入住日期不能晚于离店日期');
+                return;
+            }
+
+            if (!getTripCityOptions().includes(lodgingInfo.location)) {
+                showToast('住宿地点需取自行程中的城市');
+                return;
+            }
+
+            if (editingLodgingInfoId !== null && editingLodgingInfoId >= 0) {
+                lodgingInfoList[editingLodgingInfoId] = lodgingInfo;
+            } else {
+                lodgingInfoList.push(lodgingInfo);
+            }
+
+            closeLodgingInfoPopup();
+            renderLodgingInfoList();
+            renderCategories(currentCategories);
+            calculateValidation();
+            showToast('保存成功');
+        }
+
+        function deleteLodgingInfo(index) {
+            if (confirm('确定要删除这条住宿信息吗？')) {
+                lodgingInfoList.splice(index, 1);
+                renderLodgingInfoList();
+                renderCategories(currentCategories);
+                calculateValidation();
+                showToast('删除成功');
+            }
+        }
+
+        function renderLodgingInfoList() {
+            const container = document.getElementById('lodgingInfoList');
+            const validCities = getTripCityOptions();
+
+            if (lodgingInfoList.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">暂无住宿信息，可按行程地点添加</div>';
+                return;
+            }
+
+            let html = '';
+            lodgingInfoList.forEach((lodging, index) => {
+                const invalidLocation = lodging.location && !validCities.includes(lodging.location);
+                const receiptCount = lodging.receipts ? lodging.receipts.length : 0;
+                html += `
+                    <div style="background: ${invalidLocation ? '#fff3cd' : '#f8f9fa'}; border-radius: 8px; padding: 12px; margin-bottom: 10px; border-left: 3px solid ${invalidLocation ? '#ffc107' : 'transparent'};">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div style="font-weight: 600; color: #333;">
+                                ${lodging.location}
+                                ${invalidLocation ? '<span style="background: #ffc107; color: #856404; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: normal; margin-left: 8px;">地点需调整</span>' : ''}
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" onclick="editLodgingInfo(${index})" style="background: #667eea; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">编辑</button>
+                                <button type="button" onclick="deleteLodgingInfo(${index})" style="background: #ff4d4f; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">删除</button>
+                            </div>
+                        </div>
+                        <div style="font-size: 13px; color: #666; line-height: 1.8;">
+                            ${lodging.hotelName ? `<div>酒店：${lodging.hotelName}</div>` : ''}
+                            <div>入住：${lodging.checkInDate || '-'}</div>
+                            <div>离店：${lodging.checkOutDate || '-'}</div>
+                            ${receiptCount > 0 ? `<div style="color: #667eea;">已关联 ${receiptCount} 张票据</div>` : ''}
+                            ${invalidLocation ? '<div style="color: #856404;">当前住宿地点已不在行程城市范围内，请编辑调整</div>' : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // 选择票据
+        function selectReceiptForTrip() {
+            currentReceiptTarget = 'trip';
+            tempSelectedReceiptIds = (currentTripReceipts || []).map(receipt => getReceiptId(receipt)).filter(Boolean);
+            document.getElementById('receiptPopupTitle').textContent = '选择关联票据';
+            document.getElementById('receiptListContainer').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>加载交通和其他票据...</div>
+                </div>
+            `;
+
+            document.getElementById('receiptPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+
+            loadTripAvailableReceipts();
+        }
+
+        function selectReceiptForLodging() {
+            currentReceiptTarget = 'lodging';
+            tempSelectedReceiptIds = (currentLodgingReceipts || []).map(receipt => getReceiptId(receipt)).filter(Boolean);
+            document.getElementById('receiptPopupTitle').textContent = '选择住宿票据';
+            document.getElementById('receiptListContainer').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>加载酒店和其他类型票据...</div>
+                </div>
+            `;
+
+            document.getElementById('receiptPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+            document.body.classList.add('popup-open');
+
+            loadTripAvailableReceipts();
+        }
+
+        async function loadTripAvailableReceipts() {
+            try {
+                const response = await fetch(`/mobile/reimb/getPendingReceipts?employeeId=${employeeId}`);
+                const result = await response.json();
+
+                if (result.code === 0 && result.data) {
+                    availableReceipts = mergeCurrentReceipts(filterReceiptsByTarget(result.data || []));
+                    renderReceiptList();
+                } else {
+                    availableReceipts = mergeCurrentReceipts([]);
+                    renderReceiptList();
+                }
+            } catch (error) {
+                console.error('加载票据列表失败:', error);
+                availableReceipts = mergeCurrentReceipts([]);
+                if (availableReceipts.length > 0) {
+                    renderReceiptList();
+                } else {
+                    document.getElementById('receiptListContainer').innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">加载失败，请重试</div>';
+                    updateReceiptSelection();
+                }
+            }
+        }
+
+        function mergeCurrentReceipts(receipts) {
+            const merged = [];
+            const seen = new Set();
+            const currentReceipts = currentReceiptTarget === 'lodging' ? (currentLodgingReceipts || []) : (currentTripReceipts || []);
+
+            currentReceipts.forEach(receipt => {
+                const receiptId = getReceiptId(receipt);
+                if (receiptId && !seen.has(receiptId)) {
+                    merged.push(receipt);
+                    seen.add(receiptId);
+                }
+            });
+
+            receipts.forEach(receipt => {
+                const receiptId = getReceiptId(receipt);
+                if (receiptId && !seen.has(receiptId)) {
+                    merged.push(receipt);
+                    seen.add(receiptId);
+                }
+            });
+
+            return merged;
+        }
+
+        function filterReceiptsByTarget(receipts) {
+            if (currentReceiptTarget === 'trip') {
+                return receipts.filter(receipt => {
+                    const receiptIndustry = String(receipt.receiptIndustry || '2');
+                    return receiptIndustry === '3' || receiptIndustry === '2';
+                });
+            }
+
+            if (currentReceiptTarget !== 'lodging') {
+                return receipts;
+            }
+
+            return receipts.filter(receipt => {
+                const receiptIndustry = String(receipt.receiptIndustry || '2');
+
+                // 住宿只允许：酒店行业、其他行业
+                return receiptIndustry === '1' || receiptIndustry === '2';
+            });
+        }
+
+        function getOccupiedReceiptIds() {
+            const occupiedReceiptIds = new Set();
+
+            tripInfoList.forEach((trip, index) => {
+                if (currentReceiptTarget === 'trip' && editingTripInfoId !== null && index === editingTripInfoId) {
+                    return;
+                }
+
+                (trip.receipts || []).forEach(receipt => {
+                    const receiptId = getReceiptId(receipt);
+                    if (receiptId) {
+                        occupiedReceiptIds.add(receiptId);
+                    }
+                });
+            });
+
+            lodgingInfoList.forEach((lodging, index) => {
+                if (currentReceiptTarget === 'lodging' && editingLodgingInfoId !== null && index === editingLodgingInfoId) {
+                    return;
+                }
+
+                (lodging.receipts || []).forEach(receipt => {
+                    const receiptId = getReceiptId(receipt);
+                    if (receiptId) {
+                        occupiedReceiptIds.add(receiptId);
+                    }
+                });
+            });
+
+            Object.keys(selectedReceiptsData).forEach(categoryCode => {
+                if (currentReceiptTarget === 'category' && categoryCode === currentSelectCategory) {
+                    return;
+                }
+                if (currentReceiptTarget === 'trip' && categoryCode === 'transport') {
+                    return;
+                }
+                if (currentReceiptTarget === 'lodging' && categoryCode === 'accommodation') {
+                    return;
+                }
+
+                const data = selectedReceiptsData[categoryCode];
+                (data?.details || []).forEach(receipt => {
+                    const receiptId = getReceiptId(receipt);
+                    if (receiptId) {
+                        occupiedReceiptIds.add(receiptId);
+                    }
+                });
+
+                (data?.receipts || []).forEach(receiptId => {
+                    if (receiptId) {
+                        occupiedReceiptIds.add(String(receiptId));
+                    }
+                });
+            });
+
+            return occupiedReceiptIds;
+        }
+
+        function renderReceiptList() {
+            const container = document.getElementById('receiptListContainer');
+            const occupiedReceiptIds = getOccupiedReceiptIds();
+
+            if (!availableReceipts || availableReceipts.length === 0) {
+                container.innerHTML = `<div style="text-align: center; padding: 40px; color: #999;">${getReceiptEmptyText()}</div>`;
+                updateReceiptSelection();
+                return;
+            }
+
+            const receiptTypeMap = {
+                '1': '增值税专用发票',
+                '2': '增值税普通发票',
+                '3': '增值税电子普通发票',
+                '4': '增值税电子专用发票',
+                '5': '火车票',
+                '6': '机票',
+                '998': '其他票据'
+            };
+
+            const receiptIndustryMap = {
+                '1': '酒店',
+                '2': '其他',
+                '3': '交通'
+            };
+
+            let html = '';
+            availableReceipts.forEach(receipt => {
+                const typeName = receiptTypeMap[receipt.receiptType] || '未知类型';
+                const industryName = receiptIndustryMap[String(receipt.receiptIndustry || '2')] || '其他';
+                const amount = parseFloat(receipt.totalAmount || receipt.amount || 0);
+                const receiptId = getReceiptId(receipt);
+                const isChecked = tempSelectedReceiptIds.includes(receiptId);
+                const occupiedByOtherEntry = occupiedReceiptIds.has(receiptId);
+                const verifyFailed = receipt.verifyStatus === '2';
+                const disabled = occupiedByOtherEntry || verifyFailed;
+                html += `
+                    <div class="popup-receipt-card" data-id="${receiptId}">
+                        <div class="popup-receipt-checkbox ${isChecked ? 'checked' : ''} ${disabled ? 'disabled' : ''}" onclick="${disabled ? '' : `toggleReceiptSelection('${receiptId}')`}"></div>
+                        <div class="popup-receipt-info">
+                            <div class="popup-receipt-type">
+                                ${typeName}
+                                <span style="display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #eef2ff; color: #667eea; font-size: 11px; font-weight: 500;">${industryName}</span>
+                                ${occupiedByOtherEntry ? '<span style="color: #ff6b6b; font-size: 11px; margin-left: 8px;">已被其他明细关联</span>' : ''}
+                                ${verifyFailed ? '<span style="color: #ff6b6b; font-size: 11px; margin-left: 8px;">验真失败不可报销</span>' : ''}
+                            </div>
+                            <div class="popup-receipt-detail">号码：${receipt.invoiceNumber || '无'}</div>
+                            <div class="popup-receipt-detail">日期：${formatDateShort(receipt.invoiceDate)}</div>
+                            ${receipt.sellerName ? `<div class="popup-receipt-detail">销方：${receipt.sellerName}</div>` : ''}
+                            <div class="popup-receipt-amount">￥${amount.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            updateReceiptSelection();
+        }
+
+        function getReceiptEmptyText() {
+            if (currentReceiptTarget === 'trip') {
+                return '暂无可选择的交通或其他票据';
+            }
+
+            if (currentReceiptTarget === 'lodging') {
+                return '暂无可选择的酒店或其他票据';
+            }
+
+             if (currentReceiptTarget === 'category') {
+                return `暂无可选择的${getCategoryDisplayName(currentSelectCategory)}票据`;
+            }
+
+            return '暂无可选择的票据';
+        }
+
+        function toggleReceiptSelection(receiptId) {
+            receiptId = String(receiptId);
+            const index = tempSelectedReceiptIds.indexOf(receiptId);
+            const checkbox = document.querySelector(`.popup-receipt-card[data-id="${receiptId}"] .popup-receipt-checkbox`);
+
+            if (index > -1) {
+                tempSelectedReceiptIds.splice(index, 1);
+                if (checkbox) {
+                    checkbox.classList.remove('checked');
+                }
+            } else {
+                tempSelectedReceiptIds.push(receiptId);
+                if (checkbox) {
+                    checkbox.classList.add('checked');
+                }
+            }
+
+            updateReceiptSelection();
+        }
+
+        function updateReceiptSelection() {
+            document.getElementById('receiptSelectedCount').textContent = tempSelectedReceiptIds.length;
+            document.getElementById('receiptConfirmBtn').disabled = tempSelectedReceiptIds.length === 0;
+        }
+
+        function confirmReceiptSelection() {
+            if (tempSelectedReceiptIds.length === 0) {
+                showToast('请至少选择一张票据');
+                return;
+            }
+
+            const occupiedReceiptIds = getOccupiedReceiptIds();
+            const duplicateReceiptId = tempSelectedReceiptIds.find(receiptId => occupiedReceiptIds.has(receiptId));
+            if (duplicateReceiptId) {
+                showToast('同一张票据不能重复关联到行程或住宿');
+                renderReceiptList();
+                return;
+            }
+
+            const selectedReceipts = availableReceipts.filter(receipt => tempSelectedReceiptIds.includes(getReceiptId(receipt)));
+            if (selectedReceipts.some(receipt => receipt.verifyStatus === '2')) {
+                showToast('验真失败的发票不能用于报销');
+                renderReceiptList();
+                return;
+            }
+
+            if (currentReceiptTarget === 'lodging') {
+                currentLodgingReceipts = selectedReceipts;
+                renderSelectedLodgingReceipts();
+            } else if (currentReceiptTarget === 'category') {
+                let totalAmount = 0;
+                selectedReceipts.forEach(receipt => {
+                    if (receipt.receiptType !== '998') {
+                        totalAmount += parseFloat(receipt.totalAmount || receipt.amount || 0);
+                    }
+                });
+
+                selectedReceiptsData[currentSelectCategory] = {
+                    receipts: tempSelectedReceiptIds.slice(),
+                    totalAmount: totalAmount,
+                    details: selectedReceipts,
+                    configType: currentCategories.find(category => category.categoryCode === currentSelectCategory)?.configType || '2',
+                    manualAmount: selectedReceiptsData[currentSelectCategory]?.manualOverride
+                        ? (selectedReceiptsData[currentSelectCategory]?.manualAmount || 0)
+                        : totalAmount,
+                    manualOverride: selectedReceiptsData[currentSelectCategory]?.manualOverride || false
+                };
+                renderCategories(currentCategories);
+            } else {
+                currentTripReceipts = selectedReceipts;
+                renderSelectedReceipts();
+            }
+            closeReceiptPicker();
+            showToast(`已关联${selectedReceipts.length}张票据`);
+        }
+
+        function getReceiptId(receipt) {
+            if (!receipt) return '';
+            if (typeof receipt === 'string' || typeof receipt === 'number') return String(receipt);
+            return String(receipt.id || receipt.receiptId || '');
+        }
+
+        function closeReceiptPicker() {
+            document.getElementById('receiptPopup').classList.remove('show');
+            document.getElementById('overlay').classList.remove('show');
+            document.body.classList.remove('popup-open');
+            availableReceipts = [];
+            tempSelectedReceiptIds = [];
+            currentReceiptTarget = null;
+            currentSelectCategory = null;
+            restoreParentPopupState();
+        }
+
+        // 渲染已选票据
+        function renderSelectedReceipts() {
+            const container = document.getElementById('selectedReceipts');
+            if (!currentTripReceipts || currentTripReceipts.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            currentTripReceipts.forEach((receipt, index) => {
+                const typeName = getReceiptTypeName(receipt);
+                const detailParts = [];
+                if (receipt.invoiceNumber) {
+                    detailParts.push(`号码：${receipt.invoiceNumber}`);
+                }
+                if (receipt.invoiceDate) {
+                    detailParts.push(`日期：${formatDateShort(receipt.invoiceDate)}`);
+                }
+                if (receipt.sellerName) {
+                    detailParts.push(`销方：${receipt.sellerName}`);
+                }
+                html += `
+                    <div class="receipt-item">
+                        <div class="receipt-info">
+                            <div class="receipt-type">${typeName}</div>
+                            <div class="receipt-detail">${detailParts.join(' | ')}</div>
+                        </div>
+                        <div class="receipt-remove" onclick="removeReceipt(${index})">×</div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 移除票据
+        function removeReceipt(index) {
+            currentTripReceipts.splice(index, 1);
+            renderSelectedReceipts();
+        }
+
+        function renderSelectedLodgingReceipts() {
+            const container = document.getElementById('selectedLodgingReceipts');
+            if (!currentLodgingReceipts || currentLodgingReceipts.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            currentLodgingReceipts.forEach((receipt, index) => {
+                const typeName = getReceiptTypeName(receipt);
+                const detailParts = [];
+                if (receipt.invoiceNumber) {
+                    detailParts.push(`号码：${receipt.invoiceNumber}`);
+                }
+                if (receipt.invoiceDate) {
+                    detailParts.push(`日期：${formatDateShort(receipt.invoiceDate)}`);
+                }
+                if (receipt.sellerName) {
+                    detailParts.push(`销方：${receipt.sellerName}`);
+                }
+                html += `
+                    <div class="receipt-item">
+                        <div class="receipt-info">
+                            <div class="receipt-type">${typeName}</div>
+                            <div class="receipt-detail">${detailParts.join(' | ')}</div>
+                        </div>
+                        <div class="receipt-remove" onclick="removeLodgingReceipt(${index})">×</div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function removeLodgingReceipt(index) {
+            currentLodgingReceipts.splice(index, 1);
+            renderSelectedLodgingReceipts();
+        }
+
+        function getReceiptTypeName(receipt) {
+            const receiptTypeMap = {
+                '1': '增值税专用发票',
+                '2': '增值税普通发票',
+                '3': '增值税电子普通发票',
+                '4': '增值税电子专用发票',
+                '5': '火车票',
+                '6': '机票',
+                '998': '其他票据'
+            };
+
+            return receipt.invoiceTypeName || receipt.receiptTypeName || receipt.type || receiptTypeMap[receipt.receiptType] || '票据';
+        }
+
+        function formatDateShort(dateStr) {
+            if (!dateStr) {
+                return '无';
+            }
+
+            const date = new Date(dateStr);
+            if (Number.isNaN(date.getTime())) {
+                return dateStr;
+            }
+
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        async function calculateValidation() {
+            const startDate = document.getElementById('travelStartDate').value;
+            const endDate = document.getElementById('travelEndDate').value;
+
+            if (!startDate || !endDate || !companyId) {
+                document.getElementById('validationSection').style.display = 'none';
+                latestValidationData = null;
+                return;
+            }
+
+            try {
+                const categoriesData = JSON.parse(JSON.stringify(selectedReceiptsData));
+                const requestData = {
+                    companyId: companyId,
+                    startDate: startDate,
+                    endDate: endDate,
+                    categoriesData: categoriesData,
+                    tripInfoList: tripInfoList,
+                    lodgingInfoList: lodgingInfoList
+                };
+
+                const response = await fetch('/mobile/reimb/calculateValidation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                if (result.code === 0 && result.data) {
+                    latestValidationData = result.data;
+                    displayValidationResult(result.data);
+                }
+            } catch (error) {
+                console.error('金额校验失败:', error);
+            }
+        }
+
+        function displayValidationResult(data) {
+            const validationSection = document.getElementById('validationSection');
+            const validationResult = document.getElementById('validationResult');
+            const validationDetail = document.getElementById('validationDetail');
+
+            const isOver = data.overallStatus === 'over';
+            validationResult.innerHTML = `
+                <div class="validation-status ${isOver ? 'over' : 'normal'}">
+                    <span>${isOver ? '✗' : '✓'}</span>
+                    <span>${isOver ? '存在超标项目' : '金额校验通过'}</span>
+                </div>
+            `;
+
+            let detailHtml = `
+                <div class="validation-item">
+                    <span class="validation-label">出差天数</span>
+                    <span class="validation-value">${data.days || 0}天</span>
+                </div>
+                <div class="validation-item">
+                    <span class="validation-label">报销金额</span>
+                    <span class="validation-value ${(data.totalReimburseAmount || 0) > (data.maxReimburseAmount || 0) ? 'over' : ''}">￥${(data.totalReimburseAmount || 0).toFixed(2)} / ￥${(data.maxReimburseAmount || 0).toFixed(2)}</span>
+                </div>
+                <div class="validation-item">
+                    <span class="validation-label">补助金额</span>
+                    <span class="validation-value ${(data.totalSubsidyAmount || 0) > (data.maxSubsidyAmount || 0) ? 'over' : ''}">￥${(data.totalSubsidyAmount || 0).toFixed(2)} / ￥${(data.maxSubsidyAmount || 0).toFixed(2)}</span>
+                </div>
+            `;
+
+            (data.categoryDetails || []).forEach(detail => {
+                if (detail.configType === '2') {
+                    if (detail.noLimit) {
+                        detailHtml += `
+                            <div class="validation-item">
+                                <span class="validation-label">${detail.categoryName}</span>
+                                <span class="validation-value">票据￥${(detail.receiptAmount || 0).toFixed(2)}</span>
+                            </div>
+                        `;
+                        return;
+                    }
+                    detailHtml += `
+                        <div class="validation-item">
+                            <span class="validation-label">${detail.categoryName}</span>
+                            <span class="validation-value ${(detail.userAmount || 0) > (detail.maxAmount || 0) ? 'over' : ''}">￥${(detail.userAmount || 0).toFixed(2)} / ￥${(detail.maxAmount || 0).toFixed(2)}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            validationDetail.innerHTML = detailHtml;
+            validationSection.style.display = 'block';
+        }
+
+        // 关闭所有弹窗
+        function closeAll() {
+            if (document.getElementById('cityPopup').classList.contains('show')) {
+                closeCityPopup();
+            } else if (document.getElementById('amountHintPopover').classList.contains('show')) {
+                toggleAmountHint(false);
+            } else if (document.getElementById('receiptPopup').classList.contains('show')) {
+                closeReceiptPicker();
+            } else if (document.getElementById('datePopup').classList.contains('show')) {
+                closeDatePicker();
+            } else if (document.getElementById('lodgingInfoPopup').classList.contains('show')) {
+                closeLodgingInfoPopup();
+            } else if (document.getElementById('tripInfoPopup').classList.contains('show')) {
+                closeTripInfoPopup();
+            }
+        }
+
+        // 提交申请
+        async function submitApplication() {
+            // 验证基本信息
+            const projectName = document.getElementById('projectName').value.trim();
+            const projectCode = document.getElementById('projectCode').value.trim();
+            const travelReason = document.getElementById('travelReason').value.trim();
+            const loanAmount = document.getElementById('loanAmount').value;
+            const travelStartDate = document.getElementById('travelStartDate').value;
+            const travelEndDate = document.getElementById('travelEndDate').value;
+
+            if (!travelReason) {
+                showToast('请输入出差事由');
+                return;
+            }
+
+            if (!travelStartDate || !travelEndDate) {
+                showToast('请选择出差开始和结束时间');
+                return;
+            }
+
+            if (!memberBankInfo || !memberBankInfo.accountName || !memberBankInfo.bankName || !memberBankInfo.paySysBankCode || !memberBankInfo.bankCardNo) {
+                showToast('请先维护收款银行卡信息');
+                setTimeout(() => {
+                    window.location.href = MobileNav.withReturnUrl('/mobile/bank-card');
+                }, 800);
+                return;
+            }
+
+            if (new Date(travelStartDate) > new Date(travelEndDate)) {
+                showToast('出差开始时间不能晚于结束时间');
+                return;
+            }
+
+            // 验证行程信息
+            if (tripInfoList.length === 0) {
+                showToast('请至少添加一条行程信息');
+                return;
+            }
+
+            const hasInvalidLodging = lodgingInfoList.some(lodging => lodging.location && !getTripCityOptions().includes(lodging.location));
+            if (hasInvalidLodging) {
+                showToast('存在不在行程范围内的住宿地点，请先调整');
+                return;
+            }
+
+            await calculateValidation();
+
+            const allReceiptIds = collectAllReceiptIds();
+            if (allReceiptIds.length > 0) {
+                try {
+                    const verifyResponse = await fetch('/mobile/reimb/checkReceiptVerifyStatus', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ receiptIds: allReceiptIds })
+                    });
+                    const verifyResult = await verifyResponse.json();
+                    if (verifyResult.code === 0 && verifyResult.data && verifyResult.data.hasUnverified) {
+                        const confirmed = await showSubmitConfirmDialog(
+                            '存在未验真的票据',
+                            '除已验真的电子发票和付款证明外，其余纸质票据需要邮寄。是否继续提交申请？'
+                        );
+                        if (!confirmed) {
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.error('检查票据验真状态失败:', error);
+                }
+            }
+
+            // 构建提交数据
+            const formData = {
+                id: editApplicationId,
+                reimbType: 'travel',
+                travelReason: travelReason,
+                reason: travelReason,
+                startDate: travelStartDate,
+                endDate: travelEndDate,
+                companyId: companyId,
+                employeeId: employeeId,
+                bankInfo: memberBankInfo,
+                categoriesData: selectedReceiptsData,
+                reimburseAmount: getTotalReimburseAmount(),
+                subsidyAmount: getTotalSubsidyAmount(),
+                tripInfoList: tripInfoList,
+                lodgingInfoList: lodgingInfoList,
+                attachmentToken: attachmentToken
+            };
+            if (createFieldConfig.showProjectName) {
+                formData.projectName = projectName;
+            }
+            if (createFieldConfig.showProjectCode) {
+                formData.projectCode = projectCode;
+            }
+            if (createFieldConfig.showLoanAmount) {
+                formData.loanAmount = loanAmount ? parseFloat(loanAmount) : 0;
+            }
+
+            try {
+                showToast('提交中...');
+                
+                const response = await fetch(isEditMode ? '/mobile/reimb/resubmit' : '/mobile/reimb/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.code === 0) {
+                    showToast(isEditMode ? '重新提交成功' : '提交成功');
+                    setTimeout(() => {
+                        window.location.href = '/mobile/reimb/history';
+                    }, 1500);
+                } else {
+                    showToast(result.msg || '提交失败');
+                }
+            } catch (error) {
+                console.error('提交失败:', error);
+                showToast('网络错误，请稍后重试');
+            }
+        }
+
+        function showSubmitConfirmDialog(title, message) {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'confirm-overlay';
+
+                const dialog = document.createElement('div');
+                dialog.className = 'confirm-dialog';
+                dialog.innerHTML = `
+                    <div class="confirm-dialog-body">
+                        <div class="confirm-dialog-icon">!</div>
+                        <div class="confirm-dialog-title">${title}</div>
+                        <div class="confirm-dialog-message">${message}</div>
+                    </div>
+                    <div class="confirm-dialog-actions">
+                        <button type="button" id="submitConfirmCancel" class="confirm-dialog-btn confirm-dialog-cancel">取消</button>
+                        <button type="button" id="submitConfirmOk" class="confirm-dialog-btn confirm-dialog-ok">继续提交</button>
+                    </div>
+                `;
+
+                overlay.appendChild(dialog);
+                document.body.appendChild(overlay);
+
+                document.getElementById('submitConfirmCancel').onclick = () => {
+                    document.body.removeChild(overlay);
+                    resolve(false);
+                };
+
+                document.getElementById('submitConfirmOk').onclick = () => {
+                    document.body.removeChild(overlay);
+                    resolve(true);
+                };
+            });
+        }
+
+        function getTotalReimburseAmount() {
+            return currentCategories
+                .filter(category => category.configType === '2')
+                .reduce((sum, category) => sum + (getCategoryDisplayAmount(category) || 0), 0);
+        }
+
+        function getTotalSubsidyAmount() {
+            return currentCategories
+                .filter(category => category.configType === '1')
+                .reduce((sum, category) => sum + (getCategoryDisplayAmount(category) || 0), 0);
+        }
+
+        function collectAllReceiptIds() {
+            const receiptIds = new Set();
+
+            tripInfoList.forEach(trip => {
+                (trip.receipts || []).forEach(receipt => {
+                    if (receipt && receipt.id) {
+                        receiptIds.add(receipt.id);
+                    }
+                });
+            });
+
+            lodgingInfoList.forEach(lodging => {
+                (lodging.receipts || []).forEach(receipt => {
+                    if (receipt && receipt.id) {
+                        receiptIds.add(receipt.id);
+                    }
+                });
+            });
+
+            Object.keys(selectedReceiptsData).forEach(categoryCode => {
+                const data = selectedReceiptsData[categoryCode];
+                (data?.receipts || []).forEach(receiptId => {
+                    if (receiptId) {
+                        receiptIds.add(receiptId);
+                    }
+                });
+            });
+
+            return Array.from(receiptIds);
+        }
+
+        // 显示Toast提示
+        async function handleAttachmentFiles(files) {
+            if (!files || files.length === 0) {
+                return;
+            }
+            for (let i = 0; i < files.length; i++) {
+                if (attachmentList.length >= 9) {
+                    showToast('附件最多上传9张');
+                    break;
+                }
+                const file = files[i];
+                if (!file.type || !file.type.startsWith('image/')) {
+                    showToast('附件仅支持图片');
+                    continue;
+                }
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('employeeId', employeeId);
+                formData.append('uploadToken', attachmentToken);
+                if (isEditMode) {
+                    formData.append('applicationId', editApplicationId);
+                }
+                const response = await fetch('/mobile/reimb/uploadAttachment', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.code === 0 && result.data) {
+                    attachmentList.push(result.data);
+                    renderAttachments();
+                } else {
+                    showToast(result.msg || '附件上传失败');
+                }
+            }
+            document.getElementById('attachmentInput').value = '';
+        }
+
+        function renderAttachments() {
+            const container = document.getElementById('attachmentList');
+            if (!container) {
+                return;
+            }
+            container.innerHTML = attachmentList.map(item => {
+                return '<div class="attachment-item">'
+                    + '<img src="' + item.fileUrl + '" onclick="window.open(\'' + item.fileUrl + '\', \'_blank\')">'
+                    + '<button type="button" class="attachment-delete" onclick="deleteAttachment(\'' + item.id + '\')">×</button>'
+                    + '</div>';
+            }).join('');
+        }
+
+        async function deleteAttachment(id) {
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('employeeId', employeeId);
+            const response = await fetch('/mobile/reimb/deleteAttachment', { method: 'POST', body: formData });
+            const result = await response.json();
+            if (result.code === 0) {
+                attachmentList = attachmentList.filter(item => item.id !== id);
+                renderAttachments();
+            } else {
+                showToast(result.msg || '删除失败');
+            }
+        }
+
+        function showToast(message, duration = 2000) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+
+            if (duration < 999999) {
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, duration);
+            }
+        }
+    </script>
+</body>
+</html>

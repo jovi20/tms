@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyEmployeeInfoMapper">
+
+    <resultMap type="CyEmployeeInfo" id="CyEmployeeInfoResult">
+        <id     property="employeeId"     column="employee_id"     />
+        <result property="employeeName"   column="employee_name"   />
+        <result property="idCardNo"       column="id_card_no"      />
+        <result property="companyId"      column="company_id"      />
+        <result property="companyName"    column="company_name"    />
+        <result property="departmentId"   column="department_id"   />
+        <result property="departmentName" column="department_name" />
+        <result property="subjectName"    column="subject_name"    />
+        <result property="mobile"         column="mobile"          />
+        <result property="appPassword"    column="app_password"    />
+        <result property="appSalt"        column="app_salt"        />
+        <result property="appForceReset"  column="app_force_reset" />
+        <result property="appPwdUpdateTime" column="app_pwd_update_time" />
+        <result property="appLastLoginTime" column="app_last_login_time" />
+        <result property="status"         column="status"          />
+        <result property="createBy"       column="create_by"       />
+        <result property="createTime"     column="create_time"     />
+        <result property="remark"         column="remark"          />
+    </resultMap>
+
+    <sql id="selectCyEmployeeInfoVo">
+        select employee_id, employee_name, id_card_no, company_id, company_name,
+               department_id, department_name, subject_name, mobile, app_password, app_salt,
+               app_force_reset, app_pwd_update_time, app_last_login_time, status, create_by, create_time, remark
+        from t_cy_employee_info
+    </sql>
+
+    <select id="selectCyEmployeeInfoByEmployeeId" parameterType="String" resultMap="CyEmployeeInfoResult">
+        <include refid="selectCyEmployeeInfoVo"/>
+        where employee_id = #{employeeId}
+    </select>
+
+    <insert id="insertIgnoreCyEmployeeInfo" parameterType="CyEmployeeInfo">
+        insert ignore into t_cy_employee_info
+        (employee_id, employee_name, id_card_no, company_id, company_name,
+         department_id, department_name, subject_name, mobile, app_force_reset, status, create_by, create_time, remark)
+        values
+        (#{employeeId}, #{employeeName}, #{idCardNo}, #{companyId}, #{companyName},
+         #{departmentId}, #{departmentName}, #{subjectName}, #{mobile}, '1', #{status}, #{createBy}, sysdate(), #{remark})
+    </insert>
+
+    <select id="searchEmployeeByName" parameterType="String" resultMap="CyEmployeeInfoResult">
+        <include refid="selectCyEmployeeInfoVo"/>
+        where employee_name like concat('%', #{employeeName}, '%')
+        and status = '0'
+        limit 20
+    </select>
+
+    <select id="selectEmployeesByMobileAndName" resultMap="CyEmployeeInfoResult">
+        <include refid="selectCyEmployeeInfoVo"/>
+        where mobile = #{mobile}
+          and employee_name = #{employeeName}
+          and status = '0'
+    </select>
+
+    <update id="updateMobileByEmployeeId">
+        update t_cy_employee_info
+        set mobile = #{mobile},
+            update_time = sysdate()
+        where employee_id = #{employeeId}
+    </update>
+
+    <update id="updateAppPassword">
+        update t_cy_employee_info
+        set app_password = #{appPassword},
+            app_salt = #{appSalt},
+            app_force_reset = #{appForceReset},
+            app_pwd_update_time = sysdate(),
+            update_time = sysdate()
+        where employee_id = #{employeeId}
+    </update>
+
+    <update id="updateAppLastLoginTime">
+        update t_cy_employee_info
+        set app_last_login_time = sysdate(),
+            update_time = sysdate()
+        where employee_id = #{employeeId}
+    </update>
+
+</mapper>

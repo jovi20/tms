@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('结算单查询')" />
+    <style>
+        .amount-cell { font-weight: 600; text-align: right; }
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 10px; color: #fff; font-size: 12px; }
+        .status-warning { background: #faad14; }
+        .status-danger { background: #ff4d4f; }
+        .status-success { background: #52c41a; }
+        .status-info { background: #1890ff; }
+    </style>
+</head>
+<body class="gray-bg">
+<div class="container-div">
+    <div class="row">
+        <div class="col-sm-12 search-collapse">
+            <form id="formId">
+                <div class="select-list">
+                    <ul>
+                        <li><label>企业名称：</label><input type="text" name="companyName" /></li>
+                        <li><label>结算单号：</label><input type="text" name="settlementNo" /></li>
+                        <li>
+                            <label>状态：</label>
+                            <select name="status">
+                                <option value="">全部</option>
+                                <option value="created">待企业审核</option>
+                                <option value="approved">待发起付款</option>
+                                <option value="paying">付款中</option>
+                                <option value="finished">已完成</option>
+                                <option value="paymentReturned">付款退回</option>
+                                <option value="rejected">企业审核失败</option>
+                            </select>
+                        </li>
+                        <li>
+                            <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                            <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                        </li>
+                    </ul>
+                </div>
+            </form>
+        </div>
+        <div class="col-sm-12 select-table table-striped">
+            <table id="bootstrap-table"></table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="detailModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document" style="width: 96%; max-width: 1500px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">结算单明细</h4>
+            </div>
+            <div class="modal-body">
+                <table id="detail-table"></table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:include="include :: footer" />
+<script th:inline="javascript">
+    var prefix = ctx + "chengyun/batchSettlement";
+    var currentSettlementId = "";
+
+    $(function() {
+        applyUrlParams();
+        $.table.init({
+            url: prefix + "/query/list",
+            modalName: "结算单",
+            columns: [{
+                field: 'settlementNo',
+                title: '结算单号'
+            }, {
+                field: 'companyName',
+                title: '企业'
+            }, {
+                field: 'applicationCount',
+                title: '单据数',
+                align: 'right'
+            }, {
+                field: 'totalAmount',
+                title: '报销总额',
+                align: 'right',
+                formatter: formatMoney
+            }, {
+                field: 'payableAmount',
+                title: '应付金额',
+                align: 'right',
+                formatter: formatMoney
+            }, {
+                field: 'status',
+                title: '状态',
+                formatter: formatStatus
+            }, {
+                field: 'createBy',
+                title: '创建人'
+            }, {
+                field: 'createTime',
+                title: '创建时间'
+            }, {
+                field: 'auditName',
+                title: '企业审核人',
+                formatter: emptyText
+            }, {
+                field: 'auditTime',
+                title: '审核时间',
+                formatter: emptyText
+            }, {
+                field: 'paymentName',
+                title: '付款操作人',
+                formatter: emptyText
+            }, {
+                field: 'paymentTime',
+                title: '付款时间',
+                formatter: emptyText
+            }, {
+                title: '操作',
+                align: 'center',
+                formatter: function(value, row) {
+                    return '<a class="btn btn-info btn-xs" onclick="openDetail(\'' + row.id + '\')"><i class="fa fa-list"></i> 明细</a>';
+                }
+            }]
+        });
+    });
+
+    function openDetail(settlementId) {
+        currentSettlementId = settlementId;
+        $('#detailModal').modal('show');
+        $('#detail-table').bootstrapTable('destroy');
+        $('#detail-table').bootstrapTable({
+            url: prefix + '/query/detailList',
+            method: 'post',
+            contentType: 'application/x-www-form-urlencoded',
+            pagination: true,
+            sidePagination: 'server',
+            pageSize: 10,
+            queryParams: function(params) {
+                params.settlementId = currentSettlementId;
+                return params;
+            },
+            columns: detailColumns()
+        });
+    }
+
+    function detailColumns() {
+        return [{
+            field: 'applicationNo',
+            title: '报销单号'
+        }, {
+            field: 'employeeName',
+            title: '姓名'
+        }, {
+            field: 'departmentName',
+            title: '部门',
+            formatter: emptyText
+        }, {
+            field: 'bankName',
+            title: '开户行',
+            formatter: emptyText
+        }, {
+            field: 'bankCardNo',
+            title: '银行卡号',
+            formatter: emptyText
+        }, {
+            field: 'paymentAmount',
+            title: '付款金额',
+            align: 'right',
+            formatter: formatMoney
+        }, {
+            field: 'paymentStatus',
+            title: '付款明细状态',
+            formatter: formatPaymentStatus
+        }, {
+            field: 'returnStatus',
+            title: '退回员工',
+            formatter: function(value) { return value === '1' ? '<span class="label label-warning">已退回</span>' : '<span class="text-muted">否</span>'; }
+        }];
+    }
+
+    function formatMoney(value) {
+        return '<span class="amount-cell">&yen;' + parseFloat(value || 0).toFixed(2) + '</span>';
+    }
+
+    function formatStatus(value) {
+        var map = {
+            created: ['待企业审核', 'status-warning'],
+            approved: ['待发起付款', 'status-success'],
+            paying: ['付款中', 'status-info'],
+            finished: ['已完成', 'status-success'],
+            paymentReturned: ['付款退回', 'status-danger'],
+            rejected: ['企业审核失败', 'status-danger']
+        };
+        var item = map[value] || [value || '-', 'status-warning'];
+        return '<span class="status-badge ' + item[1] + '">' + item[0] + '</span>';
+    }
+
+    function formatPaymentStatus(value) {
+        return value === 'returned' ? '<span class="label label-danger">付款退回</span>' : '<span class="label label-success">正常</span>';
+    }
+
+    function emptyText(value) {
+        return value || '-';
+    }
+
+    function applyUrlParams() {
+        var status = getUrlParam('status');
+        if (status) {
+            $('[name="status"]').val(status);
+        }
+    }
+
+    function getUrlParam(name) {
+        var reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)');
+        var result = window.location.search.substring(1).match(reg);
+        return result ? decodeURIComponent(result[2]) : '';
+    }
+</script>
+</body>
+</html>

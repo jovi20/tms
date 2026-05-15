@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyMemberBankInfoMapper">
+
+    <resultMap type="CyMemberBankInfo" id="CyMemberBankInfoResult">
+        <result property="id" column="id" />
+        <result property="memberId" column="member_id" />
+        <result property="accountName" column="account_name" />
+        <result property="bankName" column="bank_name" />
+        <result property="paySysBankCode" column="pay_sys_bank_code" />
+        <result property="bankCardNo" column="bank_card_no" />
+        <result property="isDefault" column="is_default" />
+        <result property="status" column="status" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="selectCyMemberBankInfoVo">
+        select id, member_id, account_name, bank_name, pay_sys_bank_code, bank_card_no, is_default, status,
+               create_by, create_time, update_by, update_time
+        from t_cy_member_bank_info
+    </sql>
+
+    <select id="selectCyMemberBankInfoById" parameterType="String" resultMap="CyMemberBankInfoResult">
+        <include refid="selectCyMemberBankInfoVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectDefaultByMemberId" parameterType="String" resultMap="CyMemberBankInfoResult">
+        <include refid="selectCyMemberBankInfoVo"/>
+        where member_id = #{memberId} and is_default = '1' and status = '0'
+        limit 1
+    </select>
+
+    <select id="selectCyMemberBankInfoList" parameterType="CyMemberBankInfo" resultMap="CyMemberBankInfoResult">
+        <include refid="selectCyMemberBankInfoVo"/>
+        <where>
+            <if test="memberId != null and memberId != ''">and member_id = #{memberId}</if>
+            <if test="status != null and status != ''">and status = #{status}</if>
+        </where>
+        order by update_time desc, create_time desc
+    </select>
+
+    <insert id="insertCyMemberBankInfo" parameterType="CyMemberBankInfo">
+        insert into t_cy_member_bank_info
+        (id, member_id, account_name, bank_name, pay_sys_bank_code, bank_card_no, is_default, status, create_by, create_time)
+        values
+        (#{id}, #{memberId}, #{accountName}, #{bankName}, #{paySysBankCode}, #{bankCardNo}, #{isDefault}, #{status}, #{createBy}, sysdate())
+    </insert>
+
+    <update id="updateCyMemberBankInfo" parameterType="CyMemberBankInfo">
+        update t_cy_member_bank_info
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="accountName != null">account_name = #{accountName},</if>
+            <if test="bankName != null">bank_name = #{bankName},</if>
+            <if test="paySysBankCode != null">pay_sys_bank_code = #{paySysBankCode},</if>
+            <if test="bankCardNo != null">bank_card_no = #{bankCardNo},</if>
+            <if test="isDefault != null">is_default = #{isDefault},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where id = #{id}
+    </update>
+
+    <update id="clearDefaultByMemberId" parameterType="String">
+        update t_cy_member_bank_info
+        set is_default = '0', update_time = sysdate()
+        where member_id = #{memberId} and status = '0'
+    </update>
+</mapper>

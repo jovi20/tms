@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyCompanyPolicyCityLimitMapper">
+    
+    <resultMap type="CyCompanyPolicyCityLimit" id="CyCompanyPolicyCityLimitResult">
+        <result property="id"             column="id"              />
+        <result property="categoryId"     column="category_id"     />
+        <result property="cityTypeName"   column="city_type_name"  />
+        <result property="cityTypeCode"   column="city_type_code"  />
+        <result property="limitAmount"    column="limit_amount"    />
+        <result property="sortOrder"      column="sort_order"      />
+        <result property="createBy"       column="create_by"       />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateBy"       column="update_by"       />
+        <result property="updateTime"     column="update_time"     />
+    </resultMap>
+
+    <sql id="selectCyCompanyPolicyCityLimitVo">
+        select id, category_id, city_type_name, city_type_code, limit_amount, sort_order, create_by, create_time, update_by, update_time
+        from t_cy_company_policy_city_limit
+    </sql>
+
+    <select id="selectCyCompanyPolicyCityLimitById" parameterType="String" resultMap="CyCompanyPolicyCityLimitResult">
+        <include refid="selectCyCompanyPolicyCityLimitVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectByPolicyId" parameterType="String" resultMap="CyCompanyPolicyCityLimitResult">
+        <include refid="selectCyCompanyPolicyCityLimitVo"/>
+        where category_id = #{policyId}
+        order by sort_order asc
+    </select>
+
+    <select id="selectByCategoryId" parameterType="String" resultMap="CyCompanyPolicyCityLimitResult">
+        <include refid="selectCyCompanyPolicyCityLimitVo"/>
+        where category_id = #{categoryId}
+        order by sort_order asc
+    </select>
+        
+    <insert id="insertCyCompanyPolicyCityLimit" parameterType="CyCompanyPolicyCityLimit">
+        insert into t_cy_company_policy_city_limit
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="categoryId != null and categoryId != ''">category_id,</if>
+            <if test="cityTypeName != null and cityTypeName != ''">city_type_name,</if>
+            <if test="cityTypeCode != null and cityTypeCode != ''">city_type_code,</if>
+            <if test="limitAmount != null">limit_amount,</if>
+            <if test="sortOrder != null">sort_order,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="categoryId != null and categoryId != ''">#{categoryId},</if>
+            <if test="cityTypeName != null and cityTypeName != ''">#{cityTypeName},</if>
+            <if test="cityTypeCode != null and cityTypeCode != ''">#{cityTypeCode},</if>
+            <if test="limitAmount != null">#{limitAmount},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <update id="updateCyCompanyPolicyCityLimit" parameterType="CyCompanyPolicyCityLimit">
+        update t_cy_company_policy_city_limit
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="cityTypeName != null and cityTypeName != ''">city_type_name = #{cityTypeName},</if>
+            <if test="cityTypeCode != null and cityTypeCode != ''">city_type_code = #{cityTypeCode},</if>
+            <if test="limitAmount != null">limit_amount = #{limitAmount},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCyCompanyPolicyCityLimitById" parameterType="String">
+        delete from t_cy_company_policy_city_limit where id = #{id}
+    </delete>
+
+    <delete id="deleteByPolicyId" parameterType="String">
+        delete from t_cy_company_policy_city_limit where category_id = #{policyId}
+    </delete>
+</mapper>

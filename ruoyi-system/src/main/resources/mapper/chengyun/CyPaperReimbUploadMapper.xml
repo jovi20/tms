@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyPaperReimbUploadMapper">
+
+    <resultMap type="CyPaperReimbUpload" id="CyPaperReimbUploadResult">
+        <id     property="id"                   column="id" />
+        <result property="connectionId"         column="connection_id" />
+        <result property="memberId"             column="member_id" />
+        <result property="memberName"           column="member_name" />
+        <result property="companyId"            column="company_id" />
+        <result property="companyName"          column="company_name" />
+        <result property="imageUrl"             column="image_url" />
+        <result property="reimbApplicationId"   column="reimb_application_id" />
+        <result property="status"               column="status" />
+        <result property="createTime"           column="create_time" />
+    </resultMap>
+
+    <insert id="insert" parameterType="CyPaperReimbUpload">
+        insert into t_cy_paper_reimb_upload
+        (id, connection_id, member_id, member_name, company_id, company_name,
+         image_url, reimb_application_id, status, create_time)
+        values
+        (#{id}, #{connectionId}, #{memberId}, #{memberName}, #{companyId}, #{companyName},
+         #{imageUrl}, #{reimbApplicationId}, #{status}, sysdate())
+    </insert>
+
+    <select id="selectByConnectionId" parameterType="String" resultMap="CyPaperReimbUploadResult">
+        select id, connection_id, member_id, member_name, company_id, company_name,
+               image_url, reimb_application_id, status, create_time
+        from t_cy_paper_reimb_upload
+        where connection_id = #{connectionId}
+        order by create_time desc
+    </select>
+
+    <select id="selectPendingByConnectionId" parameterType="String" resultMap="CyPaperReimbUploadResult">
+        select id, connection_id, member_id, member_name, company_id, company_name,
+               image_url, reimb_application_id, status, create_time
+        from t_cy_paper_reimb_upload
+        where connection_id = #{connectionId}
+        and status = '0'
+        order by create_time desc
+    </select>
+
+    <select id="selectByManagerUserId" resultMap="CyPaperReimbUploadResult">
+        select u.id, u.connection_id, u.member_id, u.member_name, u.company_id, u.company_name,
+               u.image_url, u.reimb_application_id, u.status, u.create_time
+        from t_cy_paper_reimb_upload u
+        inner join t_cy_scan_connection c on c.id = u.connection_id
+        where c.user_id = #{managerUserId}
+        order by u.create_time desc
+    </select>
+
+    <select id="selectByReimbApplicationId" resultMap="CyPaperReimbUploadResult">
+        select id, connection_id, member_id, member_name, company_id, company_name,
+               image_url, reimb_application_id, status, create_time
+        from t_cy_paper_reimb_upload
+        where reimb_application_id = #{reimbApplicationId}
+        order by create_time desc
+    </select>
+
+    <update id="update" parameterType="CyPaperReimbUpload">
+        update t_cy_paper_reimb_upload
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="reimbApplicationId != null">reimb_application_id = #{reimbApplicationId},</if>
+            <if test="status != null">status = #{status},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <update id="bindApplicationByConnectionId">
+        update t_cy_paper_reimb_upload
+        set reimb_application_id = #{reimbApplicationId},
+            status = '1'
+        where connection_id = #{connectionId}
+        and status = '0'
+    </update>
+
+</mapper>

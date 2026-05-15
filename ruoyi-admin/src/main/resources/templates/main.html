@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('管理端工作台')" />
+    <style>
+        body {
+            background: #f3f6fb;
+        }
+        .workbench {
+            padding: 20px;
+        }
+        .workbench-head {
+            margin-bottom: 18px;
+        }
+        .workbench-title {
+            margin: 0;
+            color: #1f2937;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .workbench-subtitle {
+            margin-top: 8px;
+            color: #6b7280;
+            font-size: 13px;
+        }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .stat-card {
+            min-height: 126px;
+            padding: 18px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            transition: box-shadow .18s ease, transform .18s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 26px rgba(15, 23, 42, .08);
+        }
+        .stat-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .stat-label {
+            color: #4b5563;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .stat-icon {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            color: #fff;
+            background: #1890ff;
+        }
+        .stat-value {
+            margin-top: 18px;
+            color: #111827;
+            font-size: 34px;
+            line-height: 1;
+            font-weight: 800;
+        }
+        .stat-tip {
+            margin-top: 10px;
+            color: #9ca3af;
+            font-size: 12px;
+        }
+        .tone-warning .stat-icon { background: #faad14; }
+        .tone-danger .stat-icon { background: #ff4d4f; }
+        .tone-success .stat-icon { background: #52c41a; }
+        .tone-info .stat-icon { background: #1890ff; }
+        @media (max-width: 1200px) {
+            .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .workbench { padding: 14px; }
+            .stat-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="gray-bg">
+<div class="workbench">
+    <div class="workbench-head">
+        <h1 class="workbench-title">管理端工作台</h1>
+        <div class="workbench-subtitle">报销、结算与付款关键待办汇总</div>
+    </div>
+
+    <div class="stat-grid">
+        <div class="stat-card tone-warning" onclick="openWorkbenchTab('报销审核', 'chengyun/reimbAudit?status=submitted')">
+            <div class="stat-top">
+                <div class="stat-label">待审核报销单</div>
+                <div class="stat-icon"><i class="fa fa-check-square-o"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.pendingReimbAuditCount ?: 0}">0</div>
+            <div class="stat-tip">业务端待处理</div>
+        </div>
+
+        <div class="stat-card tone-info" onclick="openWorkbenchTab('创建批次结算单', 'chengyun/batchSettlement/create')">
+            <div class="stat-top">
+                <div class="stat-label">待提交结算单批次</div>
+                <div class="stat-icon"><i class="fa fa-calculator"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.pendingSettlementBatchCount ?: 0}">0</div>
+            <div class="stat-tip">可发起结算的企业批次</div>
+        </div>
+
+        <div class="stat-card tone-danger" onclick="openWorkbenchTab('异常报销单', 'chengyun/reimbQuery?abnormal=1')">
+            <div class="stat-top">
+                <div class="stat-label">异常报销单</div>
+                <div class="stat-icon"><i class="fa fa-exclamation-triangle"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.abnormalReimbCount ?: 0}">0</div>
+            <div class="stat-tip">超标或票据存疑</div>
+        </div>
+
+        <div class="stat-card tone-success" onclick="openWorkbenchTab('已完成报销单', 'chengyun/reimbQuery?status=finished')">
+            <div class="stat-top">
+                <div class="stat-label">已完成报销单总量</div>
+                <div class="stat-icon"><i class="fa fa-flag-checkered"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.finishedReimbCount ?: 0}">0</div>
+            <div class="stat-tip">员工报销完成数</div>
+        </div>
+
+        <div class="stat-card tone-success" onclick="openWorkbenchTab('已完成结算单', 'chengyun/batchSettlement/query?status=finished')">
+            <div class="stat-top">
+                <div class="stat-label">已完成结算单总量</div>
+                <div class="stat-icon"><i class="fa fa-archive"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.finishedSettlementCount ?: 0}">0</div>
+            <div class="stat-tip">批次付款完成数</div>
+        </div>
+
+        <div class="stat-card tone-warning" onclick="openWorkbenchTab('待客户审核报销单', 'chengyun/reimbQuery?status=approvedB')">
+            <div class="stat-top">
+                <div class="stat-label">待客户审核报销单</div>
+                <div class="stat-icon"><i class="fa fa-building-o"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.pendingClientReimbAuditCount ?: 0}">0</div>
+            <div class="stat-tip">企业端报销审批</div>
+        </div>
+
+        <div class="stat-card tone-warning" onclick="openWorkbenchTab('待客户审核结算单', 'chengyun/batchSettlement/query?status=created')">
+            <div class="stat-top">
+                <div class="stat-label">待客户审核结算单</div>
+                <div class="stat-icon"><i class="fa fa-list-alt"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.pendingClientSettlementAuditCount ?: 0}">0</div>
+            <div class="stat-tip">企业端账单审批</div>
+        </div>
+
+        <div class="stat-card tone-info" onclick="openWorkbenchTab('发起付款申请', 'chengyun/batchSettlement/paymentApply')">
+            <div class="stat-top">
+                <div class="stat-label">待发起付款单</div>
+                <div class="stat-icon"><i class="fa fa-credit-card"></i></div>
+            </div>
+            <div class="stat-value" th:text="${stats.pendingPaymentApplyCount ?: 0}">0</div>
+            <div class="stat-tip">审核通过或付款退回</div>
+        </div>
+    </div>
+</div>
+
+<th:block th:include="include :: footer" />
+<script th:inline="javascript">
+    function openWorkbenchTab(title, url) {
+        $.modal.openTab(title, ctx + url);
+    }
+</script>
+</body>
+</html>

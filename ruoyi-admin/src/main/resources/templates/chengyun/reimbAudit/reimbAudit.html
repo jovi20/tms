@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: header('报销审核')" />
+    <th:block th:include="include :: bootstrap-select-css" />
+    <style>
+        .select-list .bootstrap-select {
+            width: 140px !important;
+        }
+        #approveModal {
+            overflow: hidden !important;
+        }
+        #approveModal .modal-dialog {
+            margin-top: 20px !important;
+            margin-bottom: 20px !important;
+        }
+        #approveModal .modal-content {
+            max-height: calc(100vh - 40px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        #approveModal .modal-body {
+            padding: 0 !important;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+        #approveModal .modal-header,
+        #approveModal .modal-footer {
+            flex: 0 0 auto;
+        }
+        #approveModal .modal-footer {
+            background: #fff;
+            position: relative;
+            z-index: 2;
+        }
+        #approveModal iframe {
+            width: 100%;
+            border: 0;
+            display: block;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="gray-bg">
+     <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="formId">
+                    <div class="select-list">
+                        <ul>
+                            <li>
+                                <label>申请单号：</label>
+                                <input type="text" name="applicationNo"/>
+                            </li>
+                            <li>
+                                <label>员工姓名：</label>
+                                <input type="text" name="employeeName"/>
+                            </li>
+                            <li>
+                                <label>企业名称：</label>
+                                <input type="text" name="companyName"/>
+                            </li>
+                            <li>
+                                <label>报销类型：</label>
+                                <select name="reimbType" class="selectpicker">
+                                    <option value="">所有</option>
+                                    <option value="travel">差旅</option>
+                                    <option value="entertainment">业务招待</option>
+                                    <option value="office">办公费用</option>
+                                    <option value="transport">交通补贴</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </li>
+                            <li>
+                                <label>校验状态：</label>
+                                <select name="validationStatus" class="selectpicker">
+                                    <option value="">所有</option>
+                                    <option value="normal">正常</option>
+                                    <option value="over">超标</option>
+                                </select>
+                            </li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="resetSearch()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-success" onclick="$.table.exportExcel()" shiro:hasPermission="chengyun:reimbAudit:export">
+                    <i class="fa fa-download"></i> 导出
+                </a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <th:block th:include="include :: bootstrap-select-js" />
+    
+    <!-- 审批模态框 -->
+    <div class="modal fade" id="approveModal" tabindex="-1" role="dialog" aria-labelledby="approveModalLabel">
+        <div class="modal-dialog modal-lg" role="document" style="width: 90%; max-width: 1200px; margin: 30px auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closeApproveModal()" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="approveModalLabel">报销审批</h4>
+                </div>
+                <div class="modal-body" id="approveModalBody">
+                    <!-- 详情内容将在这里加载 -->
+                </div>
+                <div class="modal-footer" style="margin-top: 0; padding: 15px;">
+                    <div class="form-group" style="width: 100%; text-align: left; margin-bottom: 10px;">
+                        <label class="control-label">审批意见：</label>
+                        <textarea id="approveRemark" class="form-control" rows="3" placeholder="请输入审批意见"></textarea>
+                    </div>
+                    <button type="button" class="btn btn-default" onclick="closeApproveModal()">取消</button>
+                    <button type="button" class="btn btn-danger" onclick="submitApprove(currentApproveId, 'rejected')"><i class="fa fa-close"></i> 拒绝</button>
+                    <button type="button" class="btn btn-success" onclick="submitApprove(currentApproveId, 'approved')"><i class="fa fa-check"></i> 通过</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 图片预览模态框（用于iframe中的图片预览） -->
+    <div class="modal fade cy-image-preview-modal" id="iframeImagePreviewModal" tabindex="-1" role="dialog" aria-labelledby="iframeImagePreviewLabel">
+        <div class="modal-dialog modal-lg" role="document" style="margin: 30px auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closeIframeImagePreview()" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="iframeImagePreviewLabel">票据预览</h4>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 20px;">
+                    <img id="iframePreviewImage" src="" alt="票据预览" style="max-width: 100%; max-height: 80vh; object-fit: contain;" />
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script th:inline="javascript">
+        var prefix = ctx + "chengyun/reimbAudit";
+        var currentApproveId = null;
+
+        $(function() {
+            $('.selectpicker').selectpicker();
+
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                detailUrl: prefix + "/detail/{id}",
+                modalName: "报销申请",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'id',
+                    title: 'ID',
+                    visible: false
+                },
+                {
+                    field: 'applicationNo',
+                    title: '申请单号',
+                    formatter: function(value, row, index) {
+                        return '<a href="javascript:void(0)" onclick="showDetail(\'' + row.id + '\')">' + value + '</a>';
+                    }
+                },
+                {
+                    field: 'title',
+                    title: '报销标题'
+                },
+                {
+                    field: 'employeeName',
+                    title: '员工姓名'
+                },
+                {
+                    field: 'companyName',
+                    title: '企业名称'
+                },
+                {
+                    field: 'reimbType',
+                    title: '报销类型',
+                    formatter: function(value, row, index) {
+                        var typeMap = {
+                            'travel': '差旅',
+                            'entertainment': '业务招待',
+                            'office': '办公费用',
+                            'transport': '交通补贴',
+                            'other': '其他',
+                            '1': '差旅',
+                            '2': '业务招待',
+                            '3': '办公费用',
+                            '4': '交通补贴',
+                            '5': '其他'
+                        };
+                        return typeMap[value] || value;
+                    }
+                },
+                {
+                    field: 'totalAmount',
+                    title: '总金额',
+                    formatter: function(value, row, index) {
+                        return '￥' + parseFloat(value).toFixed(2);
+                    }
+                },
+                {
+                    field: 'validationStatus',
+                    title: '校验状态',
+                    formatter: function(value, row, index) {
+                        if (value === 'normal') {
+                            return '<span class="badge badge-success">正常</span>';
+                        } else if (value === 'over') {
+                            return '<span class="badge badge-danger">超标</span>';
+                        }
+                        return value;
+                    }
+                },
+                {
+                    field: 'hasUnverifiedReceipt',
+                    title: '票据状态',
+                    formatter: function(value, row, index) {
+                        // 显示票据验证统计信息
+                        var stats = row.remark || '';
+                        console.log('hasUnverifiedReceipt value:', value, 'type:', typeof value);
+                        console.log('stats:', stats);
+                        
+                        // 使用==进行宽松比较，兼容字符串和数字类型
+                        if (value == 1 || value === '1') {
+                            // 有未验真票据，显示"存疑"
+                            return '<span class="badge badge-warning" title="' + stats + '"><i class="fa fa-exclamation-triangle"></i> 存疑</span>';
+                        } else {
+                            // 全部已验真
+                            return '<span class="badge badge-success" title="' + stats + '"><i class="fa fa-check-circle"></i> 全部已验真</span>';
+                        }
+                    }
+                },
+                {
+                    field: 'createTime',
+                    title: '提交时间'
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    formatter: function(value, row, index) {
+                        var actions = [];
+                        actions.push('<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="showDetail(\'' + row.id + '\')"><i class="fa fa-eye"></i>查看</a> ');
+                        actions.push('<a class="btn btn-success btn-xs" href="javascript:void(0)" onclick="openApproveModal(\'' + row.id + '\')"><i class="fa fa-edit"></i>审批</a>');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+        });
+
+        function resetSearch() {
+            $.form.reset();
+            setTimeout(function() {
+                $('.selectpicker').selectpicker('refresh');
+            }, 0);
+        }
+
+        // 查看详情
+        function showDetail(id) {
+            var url = prefix + '/detail/' + id;
+            $.modal.openTab("报销详情", url);
+        }
+
+        // 打开审批模态框
+        function openApproveModal(id) {
+            // 保存当前审批ID
+            currentApproveId = id;
+            
+            // 使用iframe方式加载详情，避免脚本冲突
+            var detailUrl = prefix + '/detail/' + id;
+            
+            var iframeHtml = '<iframe id="approveDetailFrame" src="' + detailUrl + '" scrolling="no" onload="resizeApproveIframe(this)" style="height: 400px;"></iframe>';
+            
+            $('#approveModalBody').html(iframeHtml);
+            $('#approveModal').modal('show');
+        }
+
+        function resizeApproveIframe(iframe) {
+            try {
+                var doc = iframe.contentWindow.document;
+                var height = Math.max(
+                    doc.body.scrollHeight,
+                    doc.documentElement.scrollHeight,
+                    doc.body.offsetHeight,
+                    doc.documentElement.offsetHeight
+                );
+                iframe.style.height = (height + 4) + 'px';
+            } catch (e) {
+                iframe.style.height = Math.max($(window).height() - 255, 400) + 'px';
+            }
+        }
+
+        // 提交审批
+        function submitApprove(id, status) {
+            var approveRemark = $('#approveRemark').val();
+            
+            // 拒绝时必须填写审批意见
+            if (status === 'rejected' && (!approveRemark || approveRemark.trim() === '')) {
+                $.modal.msgWarning("拒绝时必须填写审批意见");
+                return;
+            }
+            
+            // 获取iframe中的票据状态选择
+            var iframe = document.querySelector('#approveModalBody iframe');
+            var paperStatusSelections = [];
+            if (iframe && iframe.contentWindow && iframe.contentWindow.getPaperStatusSelections) {
+                paperStatusSelections = iframe.contentWindow.getPaperStatusSelections();
+            }
+            
+            var statusText = status === 'approved' ? '通过' : '拒绝';
+            
+            $.ajax({
+                type: "POST",
+                url: prefix + "/approve",
+                data: {
+                    "id": id,
+                    "status": status,
+                    "approveRemark": approveRemark,
+                    "paperStatusSelections": JSON.stringify(paperStatusSelections)
+                },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        $.modal.msgSuccess("审核" + statusText + "成功");
+                        $('#approveModal').modal('hide');
+                        $.table.refresh();
+                    } else if (result.code == 601) {
+                        // 存在未处理的票据，显示特殊提示
+                        showUnhandledReceiptDialog(id, result.unhandledReceiptIds);
+                    } else {
+                        $.modal.msgError(result.msg);
+                    }
+                }
+            });
+        }
+        
+        // 显示未处理票据对话框
+        function showUnhandledReceiptDialog(applicationId, unhandledReceiptIds) {
+            var content = '<div style="padding: 20px;">' +
+                '<p style="color: #f56c6c; font-weight: bold; margin-bottom: 15px;">' +
+                '<i class="fa fa-exclamation-triangle"></i> 存在' + unhandledReceiptIds.length + '张未验证的票据，请选择处理方式：' +
+                '</p>' +
+                '<p style="color: #909399; font-size: 12px;">您可以在详情页勾选票据的纸质状态，或者在此处选择批量处理方式。</p>' +
+                '</div>';
+            
+            layer.open({
+                type: 1,
+                title: '票据处理提示',
+                area: ['500px', '250px'],
+                content: content,
+                btn: ['已收到纸质票，通过', '无需纸质票，通过', '取消'],
+                btn1: function(index) {
+                    // 批量标记为已收到纸质票（状态3）
+                    batchMarkAndApprove(applicationId, unhandledReceiptIds, '3');
+                    layer.close(index);
+                },
+                btn2: function(index) {
+                    // 批量标记为无需纸质票（状态4）
+                    batchMarkAndApprove(applicationId, unhandledReceiptIds, '4');
+                    layer.close(index);
+                },
+                btn3: function(index) {
+                    layer.close(index);
+                }
+            });
+        }
+        
+        // 批量标记票据状态并通过审批
+        function batchMarkAndApprove(applicationId, receiptIds, paperStatus) {
+            var selections = [];
+            for (var i = 0; i < receiptIds.length; i++) {
+                selections.push({
+                    receiptId: receiptIds[i],
+                    paperStatus: paperStatus
+                });
+            }
+            
+            var approveRemark = $('#approveRemark').val();
+            
+            $.ajax({
+                type: "POST",
+                url: prefix + "/approve",
+                data: {
+                    "id": applicationId,
+                    "status": "approved",
+                    "approveRemark": approveRemark,
+                    "paperStatusSelections": JSON.stringify(selections)
+                },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        $.modal.msgSuccess("审核通过成功");
+                        $('#approveModal').modal('hide');
+                        $.table.refresh();
+                    } else {
+                        $.modal.msgError(result.msg);
+                    }
+                }
+            });
+        }
+
+        // 关闭审批模态框
+        function closeApproveModal() {
+            $('#approveModal').modal('hide');
+            $('#approveRemark').val('');
+        }
+        
+        // 在父窗口中预览图片（供iframe调用）
+        function previewImageInParent(imageUrl) {
+            if (window.CyImagePreview) {
+                window.CyImagePreview.open(imageUrl);
+                return;
+            }
+            $('#iframePreviewImage').attr('src', imageUrl);
+            $('#iframeImagePreviewModal').modal('show');
+        }
+        
+        // 关闭iframe图片预览
+        function closeIframeImagePreview() {
+            $('#iframeImagePreviewModal').modal('hide');
+        }
+    </script>
+</body>
+</html>

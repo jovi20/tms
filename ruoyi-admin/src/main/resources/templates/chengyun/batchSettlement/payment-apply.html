@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('发起付款申请')" />
+    <style>
+        .amount-cell { font-weight: 600; text-align: right; }
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 10px; color: #fff; font-size: 12px; }
+        .status-warning { background: #faad14; }
+        .status-danger { background: #ff4d4f; }
+        .status-success { background: #52c41a; }
+        .status-info { background: #1890ff; }
+    </style>
+</head>
+<body class="gray-bg">
+<div class="container-div">
+    <div class="row">
+        <div class="col-sm-12 search-collapse">
+            <form id="formId">
+                <div class="select-list">
+                    <ul>
+                        <li><label>企业名称：</label><input type="text" name="companyName" /></li>
+                        <li><label>结算单号：</label><input type="text" name="settlementNo" /></li>
+                        <li>
+                            <label>付款状态：</label>
+                            <select name="status">
+                                <option value="">全部</option>
+                                <option value="approved">待发起付款</option>
+                                <option value="paying">付款中</option>
+                                <option value="paymentReturned">付款退回</option>
+                            </select>
+                        </li>
+                        <li>
+                            <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                            <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                        </li>
+                    </ul>
+                </div>
+            </form>
+        </div>
+        <div class="col-sm-12 select-table table-striped">
+            <table id="bootstrap-table"></table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="detailModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document" style="width: 96%; max-width: 1500px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">付款明细</h4>
+            </div>
+            <div class="modal-body">
+                <table id="detail-table"></table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-warning" onclick="openEmployeeReturnModal()"><i class="fa fa-reply"></i> 退回所选员工</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="remarkModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title" id="remarkTitle">操作备注</h4>
+            </div>
+            <div class="modal-body">
+                <textarea id="operationRemark" class="form-control" rows="4" placeholder="请输入备注"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="submitOperation()">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:include="include :: footer" />
+<script th:inline="javascript">
+    var prefix = ctx + "chengyun/batchSettlement";
+    var currentSettlementId = "";
+    var currentOperation = "";
+
+    $(function() {
+        applyUrlParams();
+        $.table.init({
+            url: prefix + "/paymentApply/list",
+            modalName: "付款申请",
+            columns: [{
+                field: 'settlementNo',
+                title: '结算单号'
+            }, {
+                field: 'companyName',
+                title: '企业'
+            }, {
+                field: 'applicationCount',
+                title: '单据数',
+                align: 'right'
+            }, {
+                field: 'payableAmount',
+                title: '应付金额',
+                align: 'right',
+                formatter: formatMoney
+            }, {
+                field: 'auditName',
+                title: '企业审核人',
+                formatter: emptyText
+            }, {
+                field: 'auditTime',
+                title: '审核时间',
+                formatter: emptyText
+            }, {
+                field: 'status',
+                title: '付款状态',
+                formatter: formatStatus
+            }, {
+                field: 'paymentName',
+                title: '付款操作人',
+                formatter: emptyText
+            }, {
+                field: 'paymentTime',
+                title: '付款时间',
+                formatter: emptyText
+            }, {
+                title: '操作',
+                align: 'center',
+                width: 260,
+                formatter: function(value, row) {
+                    var html = '<a class="btn btn-info btn-xs" onclick="openDetail(\'' + row.id + '\')"><i class="fa fa-list"></i> 明细</a> ';
+                    html += '<a class="btn btn-primary btn-xs" onclick="exportDetail(\'' + row.id + '\')"><i class="fa fa-download"></i> 导出</a> ';
+                    if (row.status === 'approved' || row.status === 'paymentReturned') {
+                        html += '<a class="btn btn-success btn-xs" onclick="openOperation(\'' + row.id + '\', \'start\')"><i class="fa fa-play"></i> 发起付款</a> ';
+                    }
+                    if (row.status === 'paying') {
+                        html += '<a class="btn btn-success btn-xs" onclick="openOperation(\'' + row.id + '\', \'finish\')"><i class="fa fa-check"></i> 完成</a> ';
+                        html += '<a class="btn btn-danger btn-xs" onclick="openOperation(\'' + row.id + '\', \'returnPayment\')"><i class="fa fa-undo"></i> 退回</a>';
+                    }
+                    return html;
+                }
+            }]
+        });
+    });
+
+    function openDetail(settlementId) {
+        currentSettlementId = settlementId;
+        $('#detailModal').modal('show');
+        $('#detail-table').bootstrapTable('destroy');
+        $('#detail-table').bootstrapTable({
+            url: prefix + '/paymentApply/detailList',
+            method: 'post',
+            contentType: 'application/x-www-form-urlencoded',
+            pagination: true,
+            sidePagination: 'server',
+            pageSize: 10,
+            queryParams: function(params) {
+                params.settlementId = currentSettlementId;
+                return params;
+            },
+            columns: [{
+                checkbox: true,
+                formatter: function(value, row) {
+                    return row.returnStatus !== '1';
+                }
+            }, {
+                field: 'applicationNo',
+                title: '报销单号'
+            }, {
+                field: 'employeeName',
+                title: '姓名'
+            }, {
+                field: 'bankName',
+                title: '开户行',
+                formatter: emptyText
+            }, {
+                field: 'paySysBankCode',
+                title: '联行号',
+                formatter: emptyText
+            }, {
+                field: 'bankCardNo',
+                title: '银行卡号',
+                formatter: emptyText
+            }, {
+                field: 'paymentAmount',
+                title: '付款金额',
+                align: 'right',
+                formatter: formatMoney
+            }, {
+                field: 'paymentStatus',
+                title: '付款状态',
+                formatter: formatPaymentStatus
+            }, {
+                field: 'paymentReturnReason',
+                title: '付款退回原因',
+                formatter: emptyText
+            }, {
+                field: 'returnStatus',
+                title: '退回员工',
+                formatter: function(value) { return value === '1' ? '<span class="label label-warning">已退回</span>' : '<span class="text-muted">否</span>'; }
+            }]
+        });
+    }
+
+    function openOperation(settlementId, operation) {
+        currentSettlementId = settlementId;
+        currentOperation = operation;
+        $('#operationRemark').val('');
+        var titles = { start: '发起付款备注', finish: '付款完成备注', returnPayment: '付款退回原因' };
+        $('#remarkTitle').text(titles[operation]);
+        $('#remarkModal').modal('show');
+    }
+
+    function submitOperation() {
+        var remark = $('#operationRemark').val();
+        var url = '';
+        var data = { settlementId: currentSettlementId };
+        if (currentOperation === 'start') {
+            url = prefix + '/paymentApply/start';
+            data.paymentRemark = remark;
+        } else if (currentOperation === 'finish') {
+            url = prefix + '/paymentApply/finish';
+            data.paymentRemark = remark;
+        } else if (currentOperation === 'returnPayment') {
+            if (!remark) {
+                $.modal.msgWarning('请输入付款退回原因');
+                return;
+            }
+            url = prefix + '/paymentApply/return';
+            data.returnReason = remark;
+            data.detailIds = selectedDetailIds();
+        } else if (currentOperation === 'returnEmployee') {
+            if (!remark) {
+                $.modal.msgWarning('请输入退回员工意见');
+                return;
+            }
+            url = prefix + '/paymentApply/returnEmployee';
+            data.returnRemark = remark;
+            data.detailIds = selectedDetailIds();
+        }
+        $.operate.post(url, data, function() {
+            $('#remarkModal').modal('hide');
+            if ($('#detailModal').hasClass('in')) {
+                $('#detail-table').bootstrapTable('refresh');
+            }
+            $.table.refresh();
+        });
+    }
+
+    function openEmployeeReturnModal() {
+        var ids = selectedDetailIds();
+        if (!ids) {
+            $.modal.msgWarning('请选择需要退回员工的付款退回明细');
+            return;
+        }
+        currentOperation = 'returnEmployee';
+        $('#operationRemark').val('');
+        $('#remarkTitle').text('退回员工意见');
+        $('#remarkModal').modal('show');
+    }
+
+    function selectedDetailIds() {
+        if (!$('#detailModal').hasClass('in')) {
+            return '';
+        }
+        return $.map($('#detail-table').bootstrapTable('getSelections'), function(row) { return row.id; }).join(',');
+    }
+
+    function exportDetail(settlementId) {
+        $.post(prefix + '/paymentApply/export', { settlementId: settlementId }, function(result) {
+            if (result.code == web_status.SUCCESS) {
+                window.location.href = ctx + "common/download?fileName=" + encodeURI(result.msg) + "&delete=" + true;
+            } else {
+                $.modal.msgError(result.msg);
+            }
+        });
+    }
+
+    function formatMoney(value) {
+        return '<span class="amount-cell">&yen;' + parseFloat(value || 0).toFixed(2) + '</span>';
+    }
+
+    function formatStatus(value) {
+        var map = {
+            approved: ['待发起付款', 'status-success'],
+            paying: ['付款中', 'status-info'],
+            paymentReturned: ['付款退回', 'status-danger']
+        };
+        var item = map[value] || [value || '-', 'status-warning'];
+        return '<span class="status-badge ' + item[1] + '">' + item[0] + '</span>';
+    }
+
+    function formatPaymentStatus(value) {
+        return value === 'returned' ? '<span class="label label-danger">付款退回</span>' : '<span class="label label-success">正常</span>';
+    }
+
+    function emptyText(value) {
+        return value || '-';
+    }
+
+    function applyUrlParams() {
+        var status = getUrlParam('status');
+        if (status) {
+            $('[name="status"]').val(status);
+        }
+    }
+
+    function getUrlParam(name) {
+        var reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)');
+        var result = window.location.search.substring(1).match(reg);
+        return result ? decodeURIComponent(result[2]) : '';
+    }
+</script>
+</body>
+</html>

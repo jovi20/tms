@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账单审批</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            color: #1f2937;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f3f6f8;
+        }
+        .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+        .rail { padding: 28px 22px; background: #1f2a37; color: #fff; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-mark { width: 42px; height: 42px; border-radius: 8px; display: grid; place-items: center; background: #fff; color: #0f766e; font-weight: 800; }
+        .brand-title { font-size: 17px; font-weight: 800; }
+        .company-block { margin-top: 34px; padding: 16px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: rgba(255,255,255,.08); }
+        .label { color: rgba(255,255,255,.62); font-size: 12px; }
+        .company-name { margin-top: 10px; font-size: 20px; line-height: 1.4; font-weight: 800; }
+        .account { margin-top: 10px; color: rgba(255,255,255,.72); font-size: 13px; line-height: 1.7; }
+        .nav { margin-top: 28px; display: grid; gap: 8px; }
+        .nav-item { padding: 12px 14px; border-radius: 8px; color: rgba(255,255,255,.78); background: rgba(255,255,255,.05); font-size: 14px; cursor: pointer; }
+        .nav-item.active { color: #0f766e; background: #fff; font-weight: 800; }
+        .logout { display: block; margin-top: 28px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 8px; color: #fff; text-align: center; text-decoration: none; }
+        .main { padding: 34px min(46px, 4vw); }
+        .topline { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 22px; }
+        .page-title { font-size: 30px; font-weight: 800; }
+        .page-desc { margin-top: 8px; color: #6b7280; font-size: 14px; }
+        .refresh { border: 0; border-radius: 6px; padding: 10px 16px; background: #0f766e; color: #fff; font-weight: 700; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; }
+        th, td { padding: 12px 14px; border-bottom: 1px solid #edf0f2; text-align: left; font-size: 14px; }
+        th { background: #f8fafc; color: #475569; font-weight: 700; }
+        .amount { text-align: right; font-weight: 700; }
+        .status { display: inline-block; padding: 4px 10px; border-radius: 12px; background: #fffbe6; color: #faad14; border: 1px solid #ffe58f; font-size: 12px; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn { border: 0; border-radius: 6px; padding: 7px 10px; color: #fff; background: #2563eb; cursor: pointer; }
+        .btn.approve { background: #16a34a; }
+        .btn.reject { background: #dc2626; }
+        .empty { padding: 26px; color: #64748b; background: #fff; border: 1px solid #e5e7eb; }
+        .detail { margin-top: 22px; display: none; }
+        .detail-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        textarea { width: 100%; min-height: 92px; margin-top: 12px; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; resize: vertical; }
+        .audit-bar { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+        .message { color: #0f766e; font-size: 14px; }
+        .message.error { color: #dc2626; }
+        @media (max-width: 860px) {
+            .layout { grid-template-columns: 1fr; }
+            .main { padding: 22px 16px; }
+            table { display: block; overflow-x: auto; }
+        }
+    </style>
+    <link rel="stylesheet" href="/css/client-rail.css?v=2026050901">
+</head>
+<body>
+<div class="layout">
+    <aside class="rail">
+        <div class="brand">
+            <div class="brand-mark">企</div>
+            <div>
+                <div class="brand-title">企业客户端</div>
+                <div class="brand-sub">CLIENT LEDGER</div>
+            </div>
+        </div>
+        <div class="company-block">
+            <div class="label">COMPANY SNAPSHOT</div>
+            <div class="company-name" th:text="${company.companyName}">企业名称</div>
+            <div class="account">
+                当前账号：<span th:text="${account.loginName}">account</span><br>
+                <span th:if="${account.userName != null && account.userName != ''}">联系人：<span th:text="${account.userName}">联系人</span></span>
+            </div>
+        </div>
+        <nav class="nav">
+            <div class="nav-item" onclick="window.location.href='/client/index'">工作台总览</div>
+            <div class="nav-item" onclick="window.location.href='/client/reimbApproval'">报销单审批</div>
+            <div class="nav-item active">账单审批</div>
+            <div class="nav-item" onclick="window.location.href='/client/receiptCenter'">票据中心</div>
+            <div class="nav-item" onclick="window.location.href='/client/companyConfig'">企业资料</div>
+        </nav>
+        <a class="logout" href="/client/logout">退出企业客户端</a>
+    </aside>
+
+    <main class="main">
+        <div class="topline">
+            <div>
+                <h1 class="page-title">账单审批</h1>
+                <div class="page-desc">待审核的批次结算单会显示在这里，审核通过后进入管理端付款流程。</div>
+            </div>
+            <button class="refresh" type="button" onclick="loadBatches()">刷新</button>
+        </div>
+
+        <div id="batchArea"></div>
+        <section class="detail" id="detailSection">
+            <div class="detail-head">
+                <h2 id="detailTitle">结算单明细</h2>
+                <span class="message" id="message"></span>
+            </div>
+            <div id="detailArea"></div>
+            <textarea id="auditRemark" placeholder="拒绝时必须填写审核意见，通过时可选填"></textarea>
+            <div class="audit-bar">
+                <button class="btn approve" type="button" onclick="auditCurrent('approved')">通过</button>
+                <button class="btn reject" type="button" onclick="auditCurrent('rejected')">拒绝</button>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    let currentSettlementId = '';
+
+    document.addEventListener('DOMContentLoaded', loadBatches);
+
+    async function post(url, data) {
+        const body = new URLSearchParams();
+        Object.keys(data || {}).forEach(key => body.append(key, data[key]));
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: body.toString()
+        });
+        return response.json();
+    }
+
+    async function loadBatches() {
+        const result = await post('/client/batchSettlement/list', {});
+        const rows = result.rows || [];
+        const area = document.getElementById('batchArea');
+        if (!rows.length) {
+            area.innerHTML = '<div class="empty">暂无待审核账单</div>';
+            document.getElementById('detailSection').style.display = 'none';
+            return;
+        }
+        area.innerHTML = '<table><thead><tr><th>结算单号</th><th>单据数</th><th>报销总额</th><th>应付金额</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>' +
+            rows.map(row => '<tr>' +
+                '<td>' + escapeHtml(row.settlementNo || '-') + '</td>' +
+                '<td>' + (row.applicationCount || 0) + '</td>' +
+                '<td class="amount">' + money(row.totalAmount) + '</td>' +
+                '<td class="amount">' + money(row.payableAmount) + '</td>' +
+                '<td><span class="status">待企业审核</span></td>' +
+                '<td>' + escapeHtml(row.createTime || '-') + '</td>' +
+                '<td><div class="actions"><button class="btn" onclick="loadDetails(\'' + row.id + '\', \'' + escapeAttr(row.settlementNo || '') + '\')">查看</button></div></td>' +
+            '</tr>').join('') + '</tbody></table>';
+    }
+
+    async function loadDetails(settlementId, settlementNo) {
+        currentSettlementId = settlementId;
+        document.getElementById('detailSection').style.display = 'block';
+        document.getElementById('detailTitle').textContent = '结算单明细：' + settlementNo;
+        document.getElementById('message').textContent = '';
+        document.getElementById('auditRemark').value = '';
+        const result = await post('/client/batchSettlement/detailList', { settlementId: settlementId });
+        const rows = result.rows || [];
+        document.getElementById('detailArea').innerHTML = '<table><thead><tr><th>报销单号</th><th>姓名</th><th>部门</th><th>开户行</th><th>银行卡号</th><th>付款金额</th></tr></thead><tbody>' +
+            rows.map(row => '<tr>' +
+                '<td>' + escapeHtml(row.applicationNo || '-') + '</td>' +
+                '<td>' + escapeHtml(row.employeeName || '-') + '</td>' +
+                '<td>' + escapeHtml(row.departmentName || '-') + '</td>' +
+                '<td>' + escapeHtml(row.bankName || '-') + '</td>' +
+                '<td>' + escapeHtml(row.bankCardNo || '-') + '</td>' +
+                '<td class="amount">' + money(row.paymentAmount) + '</td>' +
+            '</tr>').join('') + '</tbody></table>';
+    }
+
+    async function auditCurrent(action) {
+        if (!currentSettlementId) {
+            return;
+        }
+        const remark = document.getElementById('auditRemark').value;
+        const message = document.getElementById('message');
+        message.className = 'message';
+        if (action === 'rejected' && !remark) {
+            message.className = 'message error';
+            message.textContent = '拒绝时必须填写审核意见';
+            return;
+        }
+        const result = await post('/client/batchSettlement/audit', {
+            settlementId: currentSettlementId,
+            action: action,
+            auditRemark: remark
+        });
+        if (result.code === 0) {
+            message.textContent = '处理成功';
+            await loadBatches();
+        } else {
+            message.className = 'message error';
+            message.textContent = result.msg || '处理失败';
+        }
+    }
+
+    function money(value) {
+        return '￥' + Number(value || 0).toFixed(2);
+    }
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function(ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+
+    function escapeAttr(value) {
+        return escapeHtml(value).replace(/\\/g, '\\\\');
+    }
+</script>
+</body>
+</html>

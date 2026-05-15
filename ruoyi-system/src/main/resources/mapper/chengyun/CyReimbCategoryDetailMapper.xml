@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyReimbCategoryDetailMapper">
+    
+    <resultMap type="CyReimbCategoryDetail" id="CyReimbCategoryDetailResult">
+        <result property="id"    column="id"    />
+        <result property="applicationId"    column="application_id"    />
+        <result property="categoryCode"    column="category_code"    />
+        <result property="categoryName"    column="category_name"    />
+        <result property="configType"    column="config_type"    />
+        <result property="receiptIds"    column="receipt_ids"    />
+        <result property="receiptCount"    column="receipt_count"    />
+        <result property="receiptTotalAmount"    column="receipt_total_amount"    />
+        <result property="limitPerDay"    column="limit_per_day"    />
+        <result property="policyMaxAmount"    column="policy_max_amount"    />
+        <result property="actualMaxAmount"    column="actual_max_amount"    />
+        <result property="subsidyPerDay"    column="subsidy_per_day"    />
+        <result property="manualSubsidyAmount"    column="manual_subsidy_amount"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectCyReimbCategoryDetailVo">
+        select id, application_id, category_code, category_name, config_type, 
+               receipt_ids, receipt_count, receipt_total_amount,
+               limit_per_day, policy_max_amount, actual_max_amount,
+               subsidy_per_day, manual_subsidy_amount,
+               create_time, update_time
+        from t_cy_reimb_category_detail
+    </sql>
+
+    <select id="selectCyReimbCategoryDetailByApplicationId" parameterType="String" resultMap="CyReimbCategoryDetailResult">
+        <include refid="selectCyReimbCategoryDetailVo"/>
+        where application_id = #{applicationId}
+        order by create_time asc
+    </select>
+    
+    <select id="selectCyReimbCategoryDetailById" parameterType="String" resultMap="CyReimbCategoryDetailResult">
+        <include refid="selectCyReimbCategoryDetailVo"/>
+        where id = #{id}
+    </select>
+        
+    <insert id="insertCyReimbCategoryDetail" parameterType="CyReimbCategoryDetail">
+        insert into t_cy_reimb_category_detail
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="applicationId != null and applicationId != ''">application_id,</if>
+            <if test="categoryCode != null and categoryCode != ''">category_code,</if>
+            <if test="categoryName != null and categoryName != ''">category_name,</if>
+            <if test="configType != null">config_type,</if>
+            <if test="receiptIds != null">receipt_ids,</if>
+            <if test="receiptCount != null">receipt_count,</if>
+            <if test="receiptTotalAmount != null">receipt_total_amount,</if>
+            <if test="limitPerDay != null">limit_per_day,</if>
+            <if test="policyMaxAmount != null">policy_max_amount,</if>
+            <if test="actualMaxAmount != null">actual_max_amount,</if>
+            <if test="subsidyPerDay != null">subsidy_per_day,</if>
+            <if test="manualSubsidyAmount != null">manual_subsidy_amount,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="applicationId != null and applicationId != ''">#{applicationId},</if>
+            <if test="categoryCode != null and categoryCode != ''">#{categoryCode},</if>
+            <if test="categoryName != null and categoryName != ''">#{categoryName},</if>
+            <if test="configType != null">#{configType},</if>
+            <if test="receiptIds != null">#{receiptIds},</if>
+            <if test="receiptCount != null">#{receiptCount},</if>
+            <if test="receiptTotalAmount != null">#{receiptTotalAmount},</if>
+            <if test="limitPerDay != null">#{limitPerDay},</if>
+            <if test="policyMaxAmount != null">#{policyMaxAmount},</if>
+            <if test="actualMaxAmount != null">#{actualMaxAmount},</if>
+            <if test="subsidyPerDay != null">#{subsidyPerDay},</if>
+            <if test="manualSubsidyAmount != null">#{manualSubsidyAmount},</if>
+         </trim>
+    </insert>
+
+    <insert id="batchInsertCyReimbCategoryDetail">
+        insert into t_cy_reimb_category_detail(id, application_id, category_code, category_name, config_type, 
+            receipt_ids, receipt_count, receipt_total_amount, limit_per_day, policy_max_amount, actual_max_amount,
+            subsidy_per_day, manual_subsidy_amount)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.applicationId}, #{item.categoryCode}, #{item.categoryName}, #{item.configType},
+             #{item.receiptIds}, #{item.receiptCount}, #{item.receiptTotalAmount}, #{item.limitPerDay}, 
+             #{item.policyMaxAmount}, #{item.actualMaxAmount}, #{item.subsidyPerDay}, #{item.manualSubsidyAmount})
+        </foreach>
+    </insert>
+
+    <update id="updateCyReimbCategoryDetail" parameterType="CyReimbCategoryDetail">
+        update t_cy_reimb_category_detail
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="receiptIds != null">receipt_ids = #{receiptIds},</if>
+            <if test="receiptCount != null">receipt_count = #{receiptCount},</if>
+            <if test="receiptTotalAmount != null">receipt_total_amount = #{receiptTotalAmount},</if>
+            <if test="limitPerDay != null">limit_per_day = #{limitPerDay},</if>
+            <if test="policyMaxAmount != null">policy_max_amount = #{policyMaxAmount},</if>
+            <if test="actualMaxAmount != null">actual_max_amount = #{actualMaxAmount},</if>
+            <if test="subsidyPerDay != null">subsidy_per_day = #{subsidyPerDay},</if>
+            <if test="manualSubsidyAmount != null">manual_subsidy_amount = #{manualSubsidyAmount},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCyReimbCategoryDetailById" parameterType="String">
+        delete from t_cy_reimb_category_detail where id = #{id}
+    </delete>
+
+    <delete id="deleteCyReimbCategoryDetailByApplicationId" parameterType="String">
+        delete from t_cy_reimb_category_detail where application_id = #{applicationId}
+    </delete>
+</mapper>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>票据中心</title>
+    <link rel="stylesheet" href="/css/client-rail.css">
+    <link rel="stylesheet" href="/css/cy-image-preview.css?v=2026050902">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            color: #1f2937;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f4f6fb;
+        }
+        .layout { display: grid; min-height: 100vh; }
+        .main { padding: 34px min(46px, 4vw); }
+        .topline {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        .page-title { font-size: 30px; font-weight: 800; }
+        .page-desc { margin-top: 8px; color: #6b7280; font-size: 14px; }
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding: 14px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #fff;
+        }
+        .search-bar input,
+        .search-bar select {
+            height: 36px;
+            padding: 0 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: #fff;
+        }
+        .btn {
+            height: 36px;
+            border: 0;
+            border-radius: 6px;
+            padding: 0 14px;
+            color: #fff;
+            background: #4f67d8;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn.secondary { color: #4b5563; background: #e5e7eb; }
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #fff;
+        }
+        table { width: 100%; min-width: 1120px; border-collapse: collapse; }
+        th, td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #edf0f5;
+            text-align: left;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+        th { background: #f8fafc; color: #475569; font-weight: 800; }
+        .amount { text-align: right; font-weight: 800; }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .status-warning { background: #fffbe6; color: #faad14; border: 1px solid #ffe58f; }
+        .status-danger { background: #fff1f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+        .status-success { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+        .link-btn {
+            border: 0;
+            padding: 6px 10px;
+            border-radius: 6px;
+            color: #fff;
+            background: #2563eb;
+            cursor: pointer;
+        }
+        .link-btn[disabled] { background: #cbd5e1; cursor: not-allowed; }
+        .pager {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 14px;
+            color: #64748b;
+            font-size: 14px;
+        }
+        .pager button {
+            height: 32px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 0 12px;
+            background: #fff;
+            cursor: pointer;
+        }
+        .pager button:disabled { color: #cbd5e1; cursor: not-allowed; }
+        .empty { padding: 28px; color: #64748b; text-align: center; }
+        @media (max-width: 980px) {
+            .main { padding: 22px 16px; }
+            .topline { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="rail">
+        <div class="brand">
+            <div class="brand-mark">企</div>
+            <div>
+                <div class="brand-title">企业客户端</div>
+                <div class="brand-sub">CLIENT LEDGER</div>
+            </div>
+        </div>
+
+        <div class="company-block">
+            <div class="label">RECEIPTS</div>
+            <div class="company-name" th:text="${company.companyName}">企业名称</div>
+            <div class="account">
+                当前账号：<span th:text="${account.loginName}">account</span><br>
+                <span th:if="${account.userName != null && account.userName != ''}">联系人：<span th:text="${account.userName}">联系人</span></span>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-item" onclick="window.location.href='/client/index'">工作台总览</div>
+            <div class="nav-item" onclick="window.location.href='/client/reimbApproval'">报销单审批</div>
+            <div class="nav-item" onclick="window.location.href='/client/batchSettlement'">账单审批</div>
+            <div class="nav-item active">票据中心</div>
+            <div class="nav-item" onclick="window.location.href='/client/companyConfig'">企业资料</div>
+        </nav>
+
+        <a class="logout" href="/client/logout">退出企业客户端</a>
+    </aside>
+
+    <main class="main">
+        <div class="topline">
+            <div>
+                <h1 class="page-title">票据中心</h1>
+                <div class="page-desc">查看本企业员工已上传的有效票据。</div>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="employeeName" placeholder="员工姓名">
+            <select id="pageSize" onchange="changePageSize()">
+                <option value="10">10条/页</option>
+                <option value="20">20条/页</option>
+                <option value="50">50条/页</option>
+            </select>
+            <button class="btn" type="button" onclick="searchReceipts()">搜索</button>
+            <button class="btn secondary" type="button" onclick="resetSearch()">重置</button>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>票据号码</th>
+                        <th>员工姓名</th>
+                        <th>票据类型</th>
+                        <th class="amount">金额</th>
+                        <th>开票日期</th>
+                        <th>验真状态</th>
+                        <th>使用状态</th>
+                        <th>数据来源</th>
+                        <th>上传时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="receiptRows">
+                    <tr><td colspan="10" class="empty">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <span id="totalText">共 0 条</span>
+            <button type="button" id="prevBtn" onclick="prevPage()">上一页</button>
+            <span id="pageText">1 / 1</span>
+            <button type="button" id="nextBtn" onclick="nextPage()">下一页</button>
+        </div>
+    </main>
+</div>
+
+<script src="/js/cy-image-preview.js?v=2026050902"></script>
+<script>
+    var pageNum = 1;
+    var pageSize = 10;
+    var total = 0;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadReceipts();
+    });
+
+    async function post(url, data) {
+        var body = new URLSearchParams();
+        Object.keys(data || {}).forEach(function(key) {
+            body.append(key, data[key]);
+        });
+        var response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: body.toString()
+        });
+        return response.json();
+    }
+
+    async function loadReceipts() {
+        pageSize = parseInt(document.getElementById('pageSize').value, 10);
+        var result = await post('/client/receiptCenter/list', {
+            pageNum: pageNum,
+            pageSize: pageSize,
+            employeeName: document.getElementById('employeeName').value
+        });
+        total = result.total || 0;
+        renderRows(result.rows || []);
+        renderPager();
+    }
+
+    function renderRows(rows) {
+        var tbody = document.getElementById('receiptRows');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="10" class="empty">暂无票据</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(function(row) {
+            return '<tr>'
+                + '<td>' + escapeHtml(row.invoiceNumber || row.invoiceCode || '-') + '</td>'
+                + '<td>' + escapeHtml(row.employeeName || '-') + '</td>'
+                + '<td>' + escapeHtml(formatReceiptType(row.receiptType)) + '</td>'
+                + '<td class="amount">' + money(row.totalAmount || row.amount) + '</td>'
+                + '<td>' + formatDate(row.invoiceDate) + '</td>'
+                + '<td>' + verifyBadge(row.verifyStatus) + '</td>'
+                + '<td>' + useBadge(row.useStatus) + '</td>'
+                + '<td>' + escapeHtml(row.dataSource || '员工') + '</td>'
+                + '<td>' + formatDateTime(row.createTime) + '</td>'
+                + '<td>' + previewButton(row.imageUrl) + '</td>'
+                + '</tr>';
+        }).join('');
+    }
+
+    function renderPager() {
+        var pages = Math.max(1, Math.ceil(total / pageSize));
+        document.getElementById('totalText').textContent = '共 ' + total + ' 条';
+        document.getElementById('pageText').textContent = pageNum + ' / ' + pages;
+        document.getElementById('prevBtn').disabled = pageNum <= 1;
+        document.getElementById('nextBtn').disabled = pageNum >= pages;
+    }
+
+    function searchReceipts() {
+        pageNum = 1;
+        loadReceipts();
+    }
+
+    function resetSearch() {
+        document.getElementById('employeeName').value = '';
+        pageNum = 1;
+        loadReceipts();
+    }
+
+    function changePageSize() {
+        pageNum = 1;
+        loadReceipts();
+    }
+
+    function prevPage() {
+        if (pageNum > 1) {
+            pageNum--;
+            loadReceipts();
+        }
+    }
+
+    function nextPage() {
+        if (pageNum * pageSize < total) {
+            pageNum++;
+            loadReceipts();
+        }
+    }
+
+    function previewReceipt(url) {
+        if (window.CyImagePreview) {
+            window.CyImagePreview.open(url, { title: '票据查看' });
+        }
+    }
+
+    function previewButton(url) {
+        if (!url) {
+            return '<button class="link-btn" disabled>无附件</button>';
+        }
+        return '<button class="link-btn" type="button" onclick="previewReceipt(\'' + escapeJs(url) + '\')">查看票据</button>';
+    }
+
+    function verifyBadge(value) {
+        var map = {
+            '0': ['未验证', 'status-warning'],
+            '1': ['已验真', 'status-success'],
+            '2': ['验真失败', 'status-danger'],
+            '3': ['收到纸质票', 'status-success'],
+            '4': ['无需纸质票', 'status-success']
+        };
+        var item = map[value] || ['未知', 'status-warning'];
+        return '<span class="status-badge ' + item[1] + '">' + item[0] + '</span>';
+    }
+
+    function useBadge(value) {
+        var map = {
+            '0': ['可用', 'status-success'],
+            '1': ['报销中', 'status-warning'],
+            '2': ['已报销', 'status-success'],
+            '3': ['已退回', 'status-warning']
+        };
+        var item = map[value] || ['未知', 'status-warning'];
+        return '<span class="status-badge ' + item[1] + '">' + item[0] + '</span>';
+    }
+
+    function formatReceiptType(value) {
+        var map = {
+            '1': '增值税专用发票',
+            '2': '增值税普通发票',
+            '3': '增值税电子普通发票',
+            '4': '增值税电子专用发票',
+            '5': '火车票',
+            '6': '机票',
+            '998': '非票据',
+            '999': '未知类型'
+        };
+        return map[value] || value || '-';
+    }
+
+    function money(value) {
+        return '￥' + Number(value || 0).toFixed(2);
+    }
+
+    function formatDate(value) {
+        return value ? String(value).substring(0, 10) : '-';
+    }
+
+    function formatDateTime(value) {
+        return value ? String(value).replace('T', ' ').substring(0, 19) : '-';
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+
+    function escapeJs(value) {
+        return String(value == null ? '' : value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+</script>
+</body>
+</html>

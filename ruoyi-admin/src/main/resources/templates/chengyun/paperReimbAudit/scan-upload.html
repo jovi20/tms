@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>纸质报销扫码上传</title>
+    <link rel="stylesheet" href="/css/cy-image-preview.css?v=2026050902">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f4f6f8;
+            color: #1f2933;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            padding-bottom: 24px;
+        }
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 15px 18px;
+            background: #2f80ed;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 700;
+            text-align: center;
+        }
+        .content { max-width: 520px; margin: 0 auto; padding: 14px; }
+        .info,
+        .upload-card,
+        .history-card,
+        .empty {
+            background: #fff;
+            border: 1px solid #e5e9ef;
+            border-radius: 8px;
+        }
+        .info {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            padding: 14px;
+        }
+        .name { font-size: 15px; font-weight: 700; }
+        .sub { margin-top: 4px; color: #667085; font-size: 12px; }
+        .state {
+            flex: 0 0 auto;
+            color: #027a48;
+            background: #ecfdf3;
+            border: 1px solid #abefc6;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+        .section { margin-top: 14px; }
+        .section-title { margin: 0 0 9px; font-size: 15px; font-weight: 700; }
+        .upload-card { padding: 18px 16px; text-align: center; margin-bottom: 10px; }
+        .upload-title { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+        .upload-desc { margin: 0 0 16px; color: #667085; font-size: 13px; line-height: 1.6; }
+        .upload-button {
+            width: 100%;
+            height: 44px;
+            border: 0;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .primary { background: #2f80ed; }
+        .warning { background: #e6a23c; }
+        .camera-input { display: none; }
+        .message {
+            display: none;
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            text-align: left;
+        }
+        .message.error {
+            display: block;
+            color: #b42318;
+            background: #fef3f2;
+            border: 1px solid #fecdca;
+        }
+        .message.success {
+            display: block;
+            color: #027a48;
+            background: #ecfdf3;
+            border: 1px solid #abefc6;
+        }
+        .history-card {
+            display: grid;
+            grid-template-columns: 58px 1fr;
+            gap: 10px;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+        .thumb {
+            width: 58px;
+            height: 58px;
+            border-radius: 6px;
+            object-fit: contain;
+            background: #eef2f6;
+            cursor: pointer;
+        }
+        .history-main { min-width: 0; }
+        .history-title { color: #344054; font-size: 14px; font-weight: 700; }
+        .history-meta {
+            margin-top: 4px;
+            color: #98a2b3;
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .empty {
+            padding: 18px;
+            text-align: center;
+            color: #98a2b3;
+            font-size: 13px;
+        }
+        .loading {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: rgba(15, 23, 42, 0.42);
+            align-items: center;
+            justify-content: center;
+        }
+        .loading-box {
+            width: 148px;
+            padding: 22px 18px;
+            border-radius: 8px;
+            background: #fff;
+            text-align: center;
+        }
+        .preview-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(15, 23, 42, 0.92);
+            flex-direction: column;
+        }
+        .preview-header {
+            height: 52px;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .preview-close {
+            width: 36px;
+            height: 36px;
+            border: 0;
+            border-radius: 50%;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.16);
+            font-size: 24px;
+            line-height: 1;
+        }
+        .preview-body {
+            flex: 1;
+            min-height: 0;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .preview-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 4px;
+        }
+        .spinner {
+            width: 30px;
+            height: 30px;
+            margin: 0 auto 12px;
+            border: 3px solid #e4e7ec;
+            border-top-color: #2f80ed;
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="header">纸质报销扫码上传</div>
+    <main class="content">
+        <section class="info">
+            <div>
+                <div class="name" th:text="${managerUserName}">管理人员</div>
+                <div class="sub">上传内容会同步到管理端录入界面</div>
+            </div>
+            <div class="state">已连接</div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">上传</h2>
+            <div class="upload-card">
+                <h3 class="upload-title">纸质报销单</h3>
+                <p class="upload-desc">上传整张纸质报销单扫描件或照片。</p>
+                <button type="button" class="upload-button warning" onclick="document.getElementById('paperSlipInput').click()">上传纸质报销单</button>
+                <input type="file" id="paperSlipInput" class="camera-input" accept="image/*" capture="environment" onchange="uploadFile(this, 'paper')" />
+            </div>
+
+            <div class="upload-card">
+                <h3 class="upload-title">单据</h3>
+                <p class="upload-desc">上传发票或其他单据。增值税发票、电子发票和火车票会自动验真，其他票据会标记为收到纸质票据。</p>
+                <button type="button" class="upload-button primary" onclick="document.getElementById('receiptInput').click()">上传单据</button>
+                <input type="file" id="receiptInput" class="camera-input" accept="image/*" capture="environment" onchange="uploadFile(this, 'receipt')" />
+            </div>
+
+            <div class="upload-card">
+                <h3 class="upload-title">附件</h3>
+                <p class="upload-desc">上传不参与金额计算的图片附件。</p>
+                <button type="button" class="upload-button primary" onclick="document.getElementById('attachmentInput').click()">上传附件</button>
+                <input type="file" id="attachmentInput" class="camera-input" accept="image/*" capture="environment" onchange="uploadFile(this, 'attachment')" />
+            </div>
+            <div id="messageBox" class="message"></div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">纸质报销单 <span id="paperCount" style="font-weight:400;color:#98a2b3;font-size:12px;" th:text="|(${paperSlipCount})|"></span></h2>
+            <div id="paperList"><div class="empty">暂无上传</div></div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">单据 <span id="receiptCount" style="font-weight:400;color:#98a2b3;font-size:12px;" th:text="|(${receiptCount})|"></span></h2>
+            <div id="receiptList"><div class="empty">暂无上传</div></div>
+        </section>
+
+        <section class="section">
+            <h2 class="section-title">附件 <span id="attachmentCount" style="font-weight:400;color:#98a2b3;font-size:12px;">(0)</span></h2>
+            <div id="attachmentList"><div class="empty">暂无上传</div></div>
+        </section>
+    </main>
+
+    <div class="loading" id="loadingOverlay">
+        <div class="loading-box">
+            <div class="spinner"></div>
+            <div id="loadingText">上传中...</div>
+        </div>
+    </div>
+
+    <div class="preview-overlay" id="imagePreviewOverlay" onclick="closeImagePreview()">
+        <div class="preview-header">
+            <span>图片预览</span>
+            <button type="button" class="preview-close" onclick="event.stopPropagation(); closeImagePreview();">&times;</button>
+        </div>
+        <div class="preview-body">
+            <img id="previewImage" class="preview-image" src="" alt="图片预览" onclick="event.stopPropagation();" />
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        var ctx = /*[[@{/}]]*/ '/';
+        var prefix = ctx + 'chengyun/paperReimbAudit/scan';
+        var connectionCode = [[${connectionCode}]];
+        var disconnectNotified = false;
+        var heartbeatTimer = null;
+        var uploadedListTimer = null;
+        var lastUploadedTotal = null;
+        var MAX_UPLOAD_SIZE = Math.floor(3.8 * 1024 * 1024);
+        var MAX_IMAGE_SIDE = 2000;
+        var MIN_IMAGE_SIDE = 1600;
+        var IMAGE_QUALITY_STEPS = [0.9, 0.82, 0.74, 0.68, 0.65];
+
+        document.addEventListener('click', function(event) {
+            if (event.target && event.target.classList.contains('thumb')) {
+                previewImage(event.target.getAttribute('src') || '');
+            }
+        });
+
+        function showMessage(text, type) {
+            var box = document.getElementById('messageBox');
+            box.className = 'message ' + (type || 'error');
+            box.textContent = text;
+        }
+
+        function setLoading(visible, text) {
+            document.getElementById('loadingText').textContent = text || '上传中...';
+            document.getElementById('loadingOverlay').style.display = visible ? 'flex' : 'none';
+        }
+
+        function loadImageFromFile(file) {
+            return new Promise(function(resolve, reject) {
+                var reader = new FileReader();
+
+                reader.onload = function(event) {
+                    var image = new Image();
+                    image.onload = function() {
+                        resolve(image);
+                    };
+                    image.onerror = function() {
+                        reject(new Error('图片读取失败，请重新选择照片'));
+                    };
+                    image.src = event.target.result;
+                };
+
+                reader.onerror = function() {
+                    reject(new Error('图片读取失败，请重新选择照片'));
+                };
+
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function dataUrlToBlob(dataUrl) {
+            var parts = dataUrl.split(',');
+            var mimeMatch = parts[0].match(/:(.*?);/);
+            var mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+            var binary = atob(parts[1]);
+            var bytes = new Uint8Array(binary.length);
+
+            for (var i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            return new Blob([bytes], { type: mime });
+        }
+
+        function canvasToBlob(canvas, type, quality) {
+            return new Promise(function(resolve, reject) {
+                if (canvas.toBlob) {
+                    canvas.toBlob(function(blob) {
+                        if (blob) {
+                            resolve(blob);
+                        } else {
+                            reject(new Error('图片压缩失败，请重新拍摄后上传'));
+                        }
+                    }, type, quality);
+                    return;
+                }
+
+                try {
+                    resolve(dataUrlToBlob(canvas.toDataURL(type, quality)));
+                } catch (e) {
+                    reject(new Error('当前浏览器不支持图片压缩，请重新拍摄较小尺寸照片后上传'));
+                }
+            });
+        }
+
+        function getCompressedFileName(file) {
+            var originalName = file.name || 'receipt.jpg';
+            var baseName = originalName.replace(/\.[^.]*$/, '') || 'receipt';
+            return baseName + '.jpg';
+        }
+
+        function createCompressedFile(blob, sourceFile) {
+            var fileName = getCompressedFileName(sourceFile);
+
+            if (typeof File === 'function') {
+                return new File([blob], fileName, {
+                    type: 'image/jpeg',
+                    lastModified: sourceFile.lastModified || Date.now()
+                });
+            }
+
+            blob.name = fileName;
+            blob.lastModified = sourceFile.lastModified || Date.now();
+            return blob;
+        }
+
+        function drawImageToCanvas(image, maxSide) {
+            var originalWidth = image.naturalWidth || image.width;
+            var originalHeight = image.naturalHeight || image.height;
+            var scale = Math.min(1, maxSide / Math.max(originalWidth, originalHeight));
+            var width = Math.max(1, Math.round(originalWidth * scale));
+            var height = Math.max(1, Math.round(originalHeight * scale));
+            var canvas = document.createElement('canvas');
+            var context = canvas.getContext('2d');
+
+            if (!context) {
+                throw new Error('当前浏览器不支持图片压缩，请重新拍摄较小尺寸照片后上传');
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, width, height);
+            context.drawImage(image, 0, 0, width, height);
+            return canvas;
+        }
+
+        async function compressImageForUpload(file) {
+            if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+                throw new Error('请选择图片格式的照片');
+            }
+
+            if (file.size <= MAX_UPLOAD_SIZE) {
+                return file;
+            }
+
+            if (!window.FileReader || !window.Image || !document.createElement('canvas').getContext) {
+                throw new Error('当前浏览器不支持图片压缩，请重新拍摄较小尺寸照片后上传');
+            }
+
+            var image = await loadImageFromFile(file);
+            var maxSides = [MAX_IMAGE_SIDE, 1800, MIN_IMAGE_SIDE];
+            var lastBlob = null;
+
+            for (var i = 0; i < maxSides.length; i++) {
+                var canvas = drawImageToCanvas(image, maxSides[i]);
+
+                for (var j = 0; j < IMAGE_QUALITY_STEPS.length; j++) {
+                    var blob = await canvasToBlob(canvas, 'image/jpeg', IMAGE_QUALITY_STEPS[j]);
+                    lastBlob = blob;
+
+                    if (blob.size <= MAX_UPLOAD_SIZE) {
+                        return createCompressedFile(blob, file);
+                    }
+                }
+            }
+
+            if (lastBlob && lastBlob.size <= MAX_UPLOAD_SIZE) {
+                return createCompressedFile(lastBlob, file);
+            }
+
+            throw new Error('图片压缩后仍超过4MB，请裁剪票据区域或重新拍摄后上传');
+        }
+
+        async function uploadFile(input, type) {
+            if (!input.files || !input.files[0]) {
+                return;
+            }
+
+            var originalFile = input.files[0];
+            var formData = new FormData();
+
+            var url = type === 'paper' ? '/uploadPaperSlip' : (type === 'attachment' ? '/uploadAttachment' : '/uploadReceipt');
+            setLoading(true, type === 'paper' ? '正在压缩纸质报销单...' : '正在压缩单据...');
+
+            try {
+                var uploadFile = await compressImageForUpload(originalFile);
+                formData.append('file', uploadFile, uploadFile.name || getCompressedFileName(originalFile));
+                formData.append('connectionCode', connectionCode || '');
+
+                setLoading(true, type === 'paper' ? '正在上传纸质报销单...' : '正在上传并识别单据...');
+                var response = await fetch(prefix + url, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+
+                setLoading(false);
+                if (!response.ok) {
+                    showMessage(response.status === 413
+                        ? '图片仍超过上传限制，请裁剪票据区域或重新拍摄后上传'
+                        : '上传失败（' + response.status + '）');
+                    return;
+                }
+
+                var result = await response.json();
+                if (result.code === 0) {
+                    showMessage(result.msg || '上传成功', 'success');
+                    loadUploadedList();
+                } else {
+                    showMessage(result.msg || '上传失败');
+                }
+            } catch (e) {
+                setLoading(false);
+                showMessage(e.message || '网络异常，请稍后重试');
+            } finally {
+                input.value = '';
+            }
+        }
+
+        function loadUploadedList() {
+            fetch(prefix + '/getUploadedList?connectionCode=' + encodeURIComponent(connectionCode || ''), {
+                credentials: 'same-origin'
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(result) {
+                if (result.code === 0) {
+                    var paperSlips = result.paperSlips || [];
+                    var receipts = result.receipts || [];
+                    var attachments = result.attachments || [];
+                    var uploadedTotal = paperSlips.length + receipts.length + attachments.length;
+                    renderPaperList(paperSlips);
+                    renderReceiptList(receipts);
+                    renderAttachmentList(attachments);
+                    if (lastUploadedTotal !== null && lastUploadedTotal > 0 && uploadedTotal === 0) {
+                        showMessage('当前单据已保存，已进入下一次扫描上传', 'success');
+                    }
+                    lastUploadedTotal = uploadedTotal;
+                }
+            });
+        }
+
+        function stopUploadedListRefresh() {
+            if (uploadedListTimer) {
+                clearInterval(uploadedListTimer);
+                uploadedListTimer = null;
+            }
+        }
+
+        function startUploadedListRefresh() {
+            stopUploadedListRefresh();
+            loadUploadedList();
+            uploadedListTimer = setInterval(loadUploadedList, 3000);
+        }
+
+        function renderPaperList(list) {
+            document.getElementById('paperCount').textContent = '(' + list.length + ')';
+            if (!list.length) {
+                document.getElementById('paperList').innerHTML = '<div class="empty">暂无上传</div>';
+                return;
+            }
+            document.getElementById('paperList').innerHTML = list.map(function(item, index) {
+                return '<div class="history-card">'
+                    + '<img class="thumb" src="' + escapeAttr(item.imageUrl || '') + '" alt="纸质报销单">'
+                    + '<div class="history-main">'
+                    + '<div class="history-title">纸质报销单 ' + (list.length - index) + '</div>'
+                    + '<div class="history-meta">' + escapeHtml(item.createTime || '刚刚') + '</div>'
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        function renderReceiptList(list) {
+            document.getElementById('receiptCount').textContent = '(' + list.length + ')';
+            if (!list.length) {
+                document.getElementById('receiptList').innerHTML = '<div class="empty">暂无上传</div>';
+                return;
+            }
+            document.getElementById('receiptList').innerHTML = list.map(function(item) {
+                var receipt = item.receiptInfo || {};
+                return '<div class="history-card">'
+                    + '<img class="thumb" src="' + escapeAttr(receipt.imageUrl || '') + '" alt="单据">'
+                    + '<div class="history-main">'
+                    + '<div class="history-title">' + escapeHtml(getReceiptTypeText(receipt.receiptType)) + '</div>'
+                    + '<div class="history-meta">' + escapeHtml(receipt.invoiceNumber || '') + '</div>'
+                    + '<div class="history-meta">' + escapeHtml(getVerifyStatusText(receipt.verifyStatus)) + '</div>'
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        function renderAttachmentList(list) {
+            document.getElementById('attachmentCount').textContent = '(' + list.length + ')';
+            if (!list.length) {
+                document.getElementById('attachmentList').innerHTML = '<div class="empty">暂无上传</div>';
+                return;
+            }
+            document.getElementById('attachmentList').innerHTML = list.map(function(item, index) {
+                return '<div class="history-card">'
+                    + '<img class="thumb" src="' + escapeAttr(item.fileUrl || '') + '" alt="附件">'
+                    + '<div class="history-main">'
+                    + '<div class="history-title">附件' + (list.length - index) + '</div>'
+                    + '<div class="history-meta">' + escapeHtml(item.fileName || item.createTime || '') + '</div>'
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+
+        function getVerifyStatusText(status) {
+            var map = { '0': '待验真', '1': '验真通过', '2': '验真失败', '3': '收到纸质票据', '4': '无需纸质票' };
+            return map[status] || status || '';
+        }
+
+        function getReceiptTypeText(type) {
+            var map = {
+                '1': '增值税专用发票',
+                '2': '增值税普通发票',
+                '3': '增值税电子普通发票',
+                '4': '增值税电子专用发票',
+                '5': '火车票',
+                '6': '机票',
+                '7': '出租车票',
+                '8': '机动车销售统一发票',
+                '9': '二手车销售统一发票',
+                '10': '定额发票',
+                '12': '区块链电子发票',
+                '999': '其他票据'
+            };
+            return map[type] || '票据';
+        }
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, function(ch) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+            });
+        }
+
+        function escapeAttr(value) {
+            return escapeHtml(value).replace(/`/g, '&#96;');
+        }
+
+        function previewImage(imageUrl) {
+            if (window.CyImagePreview) {
+                window.CyImagePreview.open(imageUrl);
+                return;
+            }
+            if (!imageUrl) {
+                return;
+            }
+            document.getElementById('previewImage').src = imageUrl;
+            document.getElementById('imagePreviewOverlay').style.display = 'flex';
+        }
+
+        function closeImagePreview() {
+            document.getElementById('imagePreviewOverlay').style.display = 'none';
+            document.getElementById('previewImage').src = '';
+        }
+
+        function notifyDisconnect() {
+            if (disconnectNotified || !connectionCode) {
+                return;
+            }
+            disconnectNotified = true;
+            if (heartbeatTimer) {
+                clearInterval(heartbeatTimer);
+                heartbeatTimer = null;
+            }
+            stopUploadedListRefresh();
+
+            var body = 'connectionCode=' + encodeURIComponent(connectionCode);
+            var url = prefix + '/disconnect';
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon(url, new Blob([body], {
+                    type: 'application/x-www-form-urlencoded;charset=UTF-8'
+                }));
+                return;
+            }
+            fetch(url, {
+                method: 'POST',
+                body: body,
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                credentials: 'same-origin',
+                keepalive: true
+            });
+        }
+
+        function sendHeartbeat() {
+            if (disconnectNotified || !connectionCode) {
+                return;
+            }
+            fetch(prefix + '/heartbeat', {
+                method: 'POST',
+                body: 'connectionCode=' + encodeURIComponent(connectionCode),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                credentials: 'same-origin',
+                keepalive: true
+            }).catch(function() {});
+        }
+
+        function startHeartbeat() {
+            if (heartbeatTimer) {
+                clearInterval(heartbeatTimer);
+            }
+            sendHeartbeat();
+            heartbeatTimer = setInterval(sendHeartbeat, 5000);
+        }
+
+        window.addEventListener('pagehide', notifyDisconnect);
+        window.addEventListener('beforeunload', notifyDisconnect);
+        window.addEventListener('pageshow', function() {
+            disconnectNotified = false;
+            startHeartbeat();
+            startUploadedListRefresh();
+        });
+
+        startHeartbeat();
+        startUploadedListRefresh();
+    </script>
+    <script src="/js/cy-image-preview.js?v=2026050902"></script>
+</body>
+</html>

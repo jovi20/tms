@@ -1,0 +1,1450 @@
+ <!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('报销详情')" />
+    <style>
+        html,
+        body {
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .audit-detail-wrapper {
+            margin: 0;
+            padding: 15px;
+        }
+
+        .audit-detail-wrapper .table-responsive {
+            overflow-y: visible !important;
+            max-height: none !important;
+        }
+
+        .audit-detail-wrapper .table {
+            margin-bottom: 0;
+        }
+
+        .trip-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .trip-summary-card {
+            background: #f8f9fa;
+            border: 1px solid #edf0f5;
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .trip-summary-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .trip-summary-value {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+        .detail-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .expense-form-dialog {
+            width: 1200px;
+            max-width: calc(100vw - 40px);
+        }
+
+        .expense-form-modal-body {
+            max-height: calc(100vh - 160px);
+            overflow: auto;
+            padding: 20px;
+            background: #f7f8ff;
+        }
+
+        .expense-form {
+            min-width: 1050px;
+            background: #fff;
+            border: 1px solid #dfe4ee;
+            border-radius: 8px;
+            overflow: hidden;
+            color: #333;
+        }
+
+        .expense-title {
+            padding: 18px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+        }
+
+        .expense-row {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            border-top: 1px solid #dfe4ee;
+        }
+
+        .expense-cell {
+            min-height: 42px;
+            padding: 10px 12px;
+            border-right: 1px solid #dfe4ee;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .expense-cell:last-child {
+            border-right: 0;
+        }
+
+        .expense-label {
+            color: #666;
+            font-weight: 600;
+        }
+
+        .expense-value {
+            color: #222;
+            word-break: break-all;
+        }
+
+        .expense-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border-top: 1px solid #dfe4ee;
+        }
+
+        .expense-table th,
+        .expense-table td {
+            padding: 9px 8px;
+            border: 1px solid #dfe4ee;
+            font-size: 12px;
+            text-align: center;
+            vertical-align: middle;
+            word-break: break-all;
+        }
+
+        .expense-table th {
+            background: #f4f6fb;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .expense-summary-row td {
+            background: #fbfcff;
+            font-weight: 600;
+        }
+
+        .expense-total-line {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .expense-total-major {
+            flex: 1;
+            min-width: 420px;
+        }
+
+        .expense-total-minor {
+            margin-left: auto;
+            text-align: right;
+            min-width: 150px;
+            font-weight: 700;
+        }
+
+        .paper-reimb-viewer {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .paper-reimb-image {
+            display: block;
+            width: 100%;
+            max-height: calc(100vh - 220px);
+            object-fit: contain;
+            background: #fff;
+            border: 1px solid #dfe4ee;
+            border-radius: 6px;
+            cursor: zoom-in;
+        }
+
+        .paper-reimb-empty {
+            margin: 0;
+            padding: 18px;
+            text-align: center;
+            color: #999;
+            background: #fff;
+            border: 1px dashed #dfe4ee;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body class="white-bg">
+    <div class="wrapper wrapper-content animated fadeInRight ibox-content audit-detail-wrapper">
+        <form class="form-horizontal m" id="form-detail">
+            <div class="detail-actions">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openExpenseFormModal()">
+                    <i class="fa fa-file-text-o"></i> 报销单
+                </button>
+                <button type="button" class="btn btn-info btn-sm" onclick="printAllDocuments()">
+                    <i class="fa fa-print"></i> 打印所有单据
+                </button>
+            </div>
+            <h4 class="form-header h4">基本信息</h4>
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">申请单号：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:text="${reimbApplication.applicationNo}"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">报销标题：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:text="${reimbApplication.title}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">员工姓名：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:text="${reimbApplication.employeeName}"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">企业名称：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:text="${reimbApplication.companyName}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">报销类型：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:switch="${reimbApplication.reimbType}">
+                                <span th:case="'travel'">差旅</span>
+                                <span th:case="'1'">差旅</span>
+                                <span th:case="'entertainment'">业务招待</span>
+                                <span th:case="'2'">业务招待</span>
+                                <span th:case="'office'">办公费用</span>
+                                <span th:case="'3'">办公费用</span>
+                                <span th:case="'transport'">交通补贴</span>
+                                <span th:case="'4'">交通补贴</span>
+                                <span th:case="'other'">其他</span>
+                                <span th:case="'5'">其他</span>
+                                <span th:case="*" th:text="${reimbApplication.reimbType}"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">状态：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:switch="${reimbApplication.status}">
+                                <span th:case="'submitted'">已提交</span>
+                                <span th:case="'approved'">已通过</span>
+                                <span th:case="'rejected'">已拒绝</span>
+                                <span th:case="*" th:text="${reimbApplication.status}"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="form-header h4">行程信息</h4>
+            <div class="trip-summary-grid">
+                <div class="trip-summary-card">
+                    <div class="trip-summary-label">开始日期</div>
+                    <div class="trip-summary-value" th:text="${reimbApplication.startDate} != null ? ${#dates.format(reimbApplication.startDate, 'yyyy-MM-dd')} : '-'"></div>
+                </div>
+                <div class="trip-summary-card">
+                    <div class="trip-summary-label">结束日期</div>
+                    <div class="trip-summary-value" th:text="${reimbApplication.endDate} != null ? ${#dates.format(reimbApplication.endDate, 'yyyy-MM-dd')} : '-'"></div>
+                </div>
+                <div class="trip-summary-card">
+                    <div class="trip-summary-label">出差天数</div>
+                    <div class="trip-summary-value" th:text="${reimbApplication.days} != null ? ${reimbApplication.days} + '天' : '-'"></div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-12">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label">出差事由：</label>
+                        <div class="col-sm-10">
+                            <p class="form-control-static" th:text="${reimbApplication.reason}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">项目名称：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:text="${reimbApplication.projectName} ?: '-'"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label class="col-sm-4 control-label">项目编码：</label>
+                        <div class="col-sm-8">
+                            <p class="form-control-static" th:text="${reimbApplication.projectCode} ?: '-'"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-12">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label">收款银行卡：</label>
+                        <div class="col-sm-10">
+                            <p class="form-control-static" th:text="${reimbApplication.bankAccountName} ?: '-' "></p>
+                            <p class="form-control-static" th:text="${reimbApplication.bankName} ?: '-' "></p>
+                            <p class="form-control-static" th:text="${reimbApplication.bankCardNo} ?: '-' "></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 行程明细列表 -->
+            <h4 class="form-header h4">行程明细</h4>
+            <div class="row" th:if="${tripInfoList != null and tripInfoList.size() > 0}">
+                <div class="col-sm-12">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 80px;">序号</th>
+                                    <th>出发地</th>
+                                    <th>目的地</th>
+                                    <th>出发时间</th>
+                                    <th>到达时间</th>
+                                    <th>座位号/舱位</th>
+                                    <th>票价</th>
+                                    <th>单据数</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="trip, iterStat : ${tripInfoList}">
+                                    <td th:text="${iterStat.count}"></td>
+                                    <td th:text="${trip.departureCity}"></td>
+                                    <td th:text="${trip.destinationCity}"></td>
+                                    <td th:text="${trip.departureTime} != null ? ${#dates.format(trip.departureTime, 'yyyy-MM-dd HH:mm')} : '-'"></td>
+                                    <td th:text="${trip.arrivalTime} != null ? ${#dates.format(trip.arrivalTime, 'yyyy-MM-dd HH:mm')} : '-'"></td>
+                                    <td th:text="${trip.seatInfo}"></td>
+                                    <td th:text="${trip.ticketPrice} != null ? '￥' + ${#numbers.formatDecimal(trip.ticketPrice, 1, 2)} : '-'"></td>
+                                    <td th:text="${trip.receiptCount} != null ? ${trip.receiptCount} + '张' : '0张'"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 无行程提示 -->
+            <div class="row" th:if="${tripInfoList == null or tripInfoList.size() == 0}">
+                <div class="col-sm-12">
+                    <div class="alert alert-info">
+                        <i class="fa fa-info-circle"></i> 本次报销单没有行程信息
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="form-header h4">住宿明细</h4>
+            <div class="row" th:if="${lodgingInfoList != null and lodgingInfoList.size() > 0}">
+                <div class="col-sm-12">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 80px;">序号</th>
+                                    <th>住宿地点</th>
+                                    <th>酒店名称</th>
+                                    <th>入住日期</th>
+                                    <th>离店日期</th>
+                                    <th>关联票据数</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="lodging, iterStat : ${lodgingInfoList}">
+                                    <td th:text="${iterStat.count}"></td>
+                                    <td th:text="${lodging.location}"></td>
+                                    <td th:text="${lodging.hotelName} ?: '-'"></td>
+                                    <td th:text="${lodging.checkInDate} != null ? ${#dates.format(lodging.checkInDate, 'yyyy-MM-dd')} : '-' "></td>
+                                    <td th:text="${lodging.checkOutDate} != null ? ${#dates.format(lodging.checkOutDate, 'yyyy-MM-dd')} : '-' "></td>
+                                    <td th:text="${lodging.receiptCount} != null ? ${lodging.receiptCount} + '张' : '0张'"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row" th:if="${lodgingInfoList == null or lodgingInfoList.size() == 0}">
+                <div class="col-sm-12">
+                    <div class="alert alert-info">
+                        <i class="fa fa-info-circle"></i> 本次报销单没有住宿信息
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="form-header h4">金额信息</h4>
+            <div class="row">
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label class="col-sm-6 control-label">票据总额：</label>
+                        <div class="col-sm-6">
+                            <p class="form-control-static text-primary" th:text="${reimbApplication.receiptTotalAmount} != null ? '￥' + ${#numbers.formatDecimal(reimbApplication.receiptTotalAmount, 1, 2)} : '￥0.00'"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label class="col-sm-6 control-label">报销金额：</label>
+                        <div class="col-sm-6">
+                            <p class="form-control-static text-danger" th:text="${reimbApplication.reimburseAmount} != null ? '￥' + ${#numbers.formatDecimal(reimbApplication.reimburseAmount, 1, 2)} : '￥0.00'"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label class="col-sm-6 control-label">补助金额：</label>
+                        <div class="col-sm-6">
+                            <p class="form-control-static" th:text="${reimbApplication.subsidyAmount} != null ? '￥' + ${#numbers.formatDecimal(reimbApplication.subsidyAmount, 1, 2)} : '￥0.00'"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-12">
+                    <div class="form-group">
+                        <label class="col-sm-3 control-label">总金额：</label>
+                        <div class="col-sm-9">
+                            <p class="form-control-static text-danger font-bold" style="font-size: 18px;" th:text="${reimbApplication.totalAmount} != null ? '￥' + ${#numbers.formatDecimal(reimbApplication.totalAmount, 1, 2)} : '￥0.00'"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="form-header h4">规则校验结果</h4>
+            <div class="row">
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label class="col-sm-6 control-label">校验状态：</label>
+                        <div class="col-sm-6">
+                            <p class="form-control-static" th:switch="${reimbApplication.validationStatus}">
+                                <span th:case="'normal'" class="text-success">✓ 正常</span>
+                                <span th:case="'over'" class="text-danger">✗ 超标</span>
+                                <span th:case="*" th:text="${reimbApplication.validationStatus}"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label class="col-sm-6 control-label">报销限额：</label>
+                        <div class="col-sm-6">
+                            <p class="form-control-static" th:text="${reimbApplication.maxReimburseAmount} != null ? '￥' + ${#numbers.formatDecimal(reimbApplication.maxReimburseAmount, 1, 2)} : '￥0.00'"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label class="col-sm-6 control-label">补助限额：</label>
+                        <div class="col-sm-6">
+                            <p class="form-control-static" th:text="${reimbApplication.maxSubsidyAmount} != null ? '￥' + ${#numbers.formatDecimal(reimbApplication.maxSubsidyAmount, 1, 2)} : '￥0.00'"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-12">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label">是否有未验真票据：</label>
+                        <div class="col-sm-10">
+                            <p class="form-control-static" th:switch="${reimbApplication.hasUnverifiedReceipt}">
+                                <span th:case="1" class="text-warning">⚠ 存疑</span>
+                                <span th:case="0" class="text-success">✓ 全部已验真</span>
+                                <span th:case="*" th:text="${reimbApplication.hasUnverifiedReceipt}"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row" th:if="${receiptAmountMismatch}">
+                <div class="col-sm-12">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label">校验提示：</label>
+                        <div class="col-sm-10">
+                            <p class="form-control-static text-warning" th:text="${receiptAmountMismatchMessage}"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="form-header h4">附件</h4>
+            <div class="row" th:if="${attachments != null and attachments.size() > 0}">
+                <div class="col-sm-12">
+                    <div style="display:flex; flex-wrap:wrap; gap:12px;">
+                        <div th:each="attachment : ${attachments}" style="width:110px;">
+                            <img th:src="${attachment.fileUrl}" th:alt="${attachment.fileName}"
+                                 style="width:110px; height:110px; object-fit:cover; border-radius:4px; cursor:pointer;"
+                                 onclick="previewImage(this.src)" />
+                            <div th:text="${attachment.fileName}" style="font-size:12px; color:#666; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row" th:if="${attachments == null or attachments.size() == 0}">
+                <div class="col-sm-12">
+                    <div class="alert alert-info">
+                        <i class="fa fa-info-circle"></i> 本次报销单没有关联附件
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="form-header h4">类目金额明细</h4>
+            <div class="row" th:if="${categoryDetails != null and categoryDetails.size() > 0}">
+                <div class="col-sm-12">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>类目</th>
+                                    <th>总额</th>
+                                    <th>票据金额</th>
+                                    <th>票据数</th>
+                                    <th>政策限额/补助</th>
+                                    <th>是否一致</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="detail : ${categoryDetails}">
+                                    <td th:text="${detail.categoryName}"></td>
+                                    <td>
+                                        <span th:if="${detail.configType == '1'}" th:text="${detail.manualSubsidyAmount != null ? '￥' + #numbers.formatDecimal(detail.manualSubsidyAmount, 1, 2) : '￥0.00'}"></span>
+                                        <span th:if="${detail.configType != '1'}" th:text="${detail.actualMaxAmount != null ? '￥' + #numbers.formatDecimal(detail.actualMaxAmount, 1, 2) : '￥0.00'}"></span>
+                                    </td>
+                                    <td th:text="${detail.receiptTotalAmount} != null ? '￥' + ${#numbers.formatDecimal(detail.receiptTotalAmount, 1, 2)} : '￥0.00'"></td>
+                                    <td th:text="${detail.receiptCount} != null ? ${detail.receiptCount} + '张' : '0张'"></td>
+                                    <td>
+                                        <span th:if="${detail.configType == '1'}" th:text="${detail.subsidyPerDay != null ? '￥' + #numbers.formatDecimal(detail.subsidyPerDay, 1, 2) + '/天' : '-'}"></span>
+                                        <span th:if="${detail.configType != '1'}" th:text="${detail.policyMaxAmount != null ? '￥' + #numbers.formatDecimal(detail.policyMaxAmount, 1, 2) + '（每天￥' + #numbers.formatDecimal(detail.limitPerDay, 1, 2) + '）' : '-'}"></span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${detail.configType == '1' and detail.actualMaxAmount != null and detail.policyMaxAmount != null and detail.actualMaxAmount.compareTo(detail.policyMaxAmount) <= 0}" class="label label-success">通过</span>
+                                        <span th:if="${detail.configType == '1' and (detail.actualMaxAmount == null or detail.policyMaxAmount == null or detail.actualMaxAmount.compareTo(detail.policyMaxAmount) > 0)}" class="label label-warning">超额</span>
+                                        <span th:if="${detail.configType != '1' and detail.actualMaxAmount != null and detail.receiptTotalAmount != null and detail.policyMaxAmount != null and detail.actualMaxAmount.compareTo(detail.receiptTotalAmount) <= 0 and detail.actualMaxAmount.compareTo(detail.policyMaxAmount) <= 0}" class="label label-success">通过</span>
+                                        <span th:if="${detail.configType != '1' and (detail.actualMaxAmount == null or detail.receiptTotalAmount == null or detail.policyMaxAmount == null or detail.actualMaxAmount.compareTo(detail.receiptTotalAmount) > 0 or detail.actualMaxAmount.compareTo(detail.policyMaxAmount) > 0)}" class="label label-danger">超额</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${reimbApplication.status} != 'submitted'">
+                <h4 class="form-header h4">审批信息</h4>
+                <div class="row">
+                    <div class="col-sm-6">
+                        <div class="form-group">
+                            <label class="col-sm-4 control-label">审批人：</label>
+                            <div class="col-sm-8">
+                                <p class="form-control-static" th:text="${reimbApplication.approverId}"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="form-group">
+                            <label class="col-sm-4 control-label">审批时间：</label>
+                            <div class="col-sm-8">
+                                <p class="form-control-static" th:text="${reimbApplication.approveTime} != null ? ${#dates.format(reimbApplication.approveTime, 'yyyy-MM-dd HH:mm:ss')} : '-'"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="form-group">
+                            <label class="col-sm-2 control-label">审批意见：</label>
+                            <div class="col-sm-10">
+                                <p class="form-control-static" th:text="${reimbApplication.approveRemark}"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h4 class="form-header h4">票据明细</h4>
+            <div class="row">
+                <div class="col-sm-12">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label">票据总数：</label>
+                        <div class="col-sm-10">
+                            <p class="form-control-static" th:text="${receiptList != null ? receiptList.size() : 0} + '张'"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 票据列表 -->
+            <div class="row" th:if="${receiptList != null and receiptList.size() > 0}">
+                <div class="col-sm-12">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 80px;">票据图片</th>
+                                    <th>票据类型</th>
+                                    <th>发票号码</th>
+                                    <th>价税合计</th>
+                                    <th>验证状态</th>
+                                    <th style="width: 250px;" th:if="${queryOnly != true}">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="receipt : ${receiptList}">
+                                    <td>
+                                        <img th:src="${receipt.imageUrl}" 
+                                             th:alt="${receipt.invoiceNumber}" 
+                                             class="receipt-print-image"
+                                             th:data-invoice-number="${receipt.invoiceNumber}"
+                                             style="width: 60px; height: 60px; object-fit: cover; cursor: pointer; border: 1px solid #ddd; border-radius: 4px;"
+                                             onclick="previewImage(this.src)" />
+                                    </td>
+                                    <td>
+                                        <span th:switch="${receipt.receiptType}">
+                                            <span th:case="'1'">增值税专用发票</span>
+                                            <span th:case="'2'">增值税普通发票</span>
+                                            <span th:case="'3'">增值税电子普通发票</span>
+                                            <span th:case="'4'">增值税电子专用发票</span>
+                                            <span th:case="'5'">火车票</span>
+                                            <span th:case="'6'">飞机行程单</span>
+                                            <span th:case="'7'">出租车票</span>
+                                            <span th:case="'8'">机动车销售统一发票</span>
+                                            <span th:case="'9'">二手车销售统一发票</span>
+                                            <span th:case="'10'">定额发票</span>
+                                            <span th:case="'11'">机打发票</span>
+                                            <span th:case="'12'">区块链电子发票</span>
+                                            <span th:case="'13'">客运汽车票</span>
+                                            <span th:case="'14'">客运船票</span>
+                                            <span th:case="'15'">滴滴行程单</span>
+                                            <span th:case="'16'">过路费发票</span>
+                                            <span th:case="'17'">医疗门诊票据</span>
+                                            <span th:case="'18'">医疗住院票据</span>
+                                            <span th:case="'19'">非税收入类票据</span>
+                                            <span th:case="'20'">完税证明</span>
+                                            <span th:case="'21'">海关缴款书</span>
+                                            <span th:case="'998'">非发票</span>
+                                            <span th:case="'999'">其他发票</span>
+                                            <span th:case="*" th:text="${receipt.receiptType}"></span>
+                                        </span>
+                                    </td>
+                                    <td th:text="${receipt.invoiceNumber}"></td>
+                                    <td th:text="${receipt.totalAmount} != null ? '￥' + ${#numbers.formatDecimal(receipt.totalAmount, 1, 2)} : '-'"></td>
+                                    <td>
+                                        <span th:switch="${receipt.verifyStatus}">
+                                            <span th:case="'0'" class="label label-warning">未验证</span>
+                                            <span th:case="'1'" class="label label-success">已验证</span>
+                                            <span th:case="'2'" class="label label-danger">验证失败</span>
+                                            <span th:case="'3'" class="label label-info">已收到纸质票</span>
+                                            <span th:case="'4'" class="label label-default">无需纸质票</span>
+                                            <span th:case="*" th:text="${receipt.verifyStatus}"></span>
+                                        </span>
+                                    </td>
+                                    <td style="white-space: nowrap;" th:if="${queryOnly != true}">
+                                        <!-- 只有未验证的票据才显示操作选项 -->
+                                        <div th:if="${receipt.verifyStatus == '0'}">
+                                            <label class="checkbox-inline" style="margin-right: 10px;">
+                                                <input type="checkbox" class="paper-status-checkbox" 
+                                                       th:data-receipt-id="${receipt.id}" 
+                                                       data-paper-status="3"
+                                                       title="标记为已收到纸质票"> 已收到纸质票
+                                            </label>
+                                            <label class="checkbox-inline">
+                                                <input type="checkbox" class="paper-status-checkbox" 
+                                                       th:data-receipt-id="${receipt.id}" 
+                                                       data-paper-status="4"
+                                                       title="标记为无需纸质票"> 无需纸质票
+                                            </label>
+                                        </div>
+                                        <div th:if="${receipt.verifyStatus != '0'}" class="text-muted">
+                                            -
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 无票据提示 -->
+            <div class="row" th:if="${receiptList == null or receiptList.size() == 0}">
+                <div class="col-sm-12">
+                    <div class="alert alert-info">
+                        <i class="fa fa-info-circle"></i> 本次报销单没有关联票据
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div id="expenseTripTimeTexts" style="display: none;">
+        <span th:each="trip,stat : ${tripInfoList}"
+              th:data-index="${stat.index}"
+              th:data-departure-time="${trip.departureTime != null ? #dates.format(trip.departureTime, 'yyyy-MM-dd HH') : ''}"
+              th:data-arrival-time="${trip.arrivalTime != null ? #dates.format(trip.arrivalTime, 'yyyy-MM-dd HH') : ''}"></span>
+    </div>
+    <th:block th:include="include :: footer" />
+    
+    <!-- 图片预览模态框 -->
+    <div class="modal fade cy-image-preview-modal" id="imagePreviewModal" tabindex="-1" role="dialog" aria-labelledby="imagePreviewLabel" data-backdrop="static">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closeImagePreview()" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="imagePreviewLabel">票据预览</h4>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 20px;">
+                    <img id="previewImage" src="" alt="票据预览" style="max-width: 100%; max-height: 80vh; object-fit: contain;" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="expenseFormModal" tabindex="-1" role="dialog" aria-labelledby="expenseFormModalLabel" data-backdrop="static">
+        <div class="modal-dialog expense-form-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closeExpenseFormModal()" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="expenseFormModalLabel">报销单</h4>
+                </div>
+                <div class="modal-body expense-form-modal-body">
+                    <div id="adminExpenseForm"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script th:inline="javascript">
+        var expenseFormData = {
+            companyName: /*[[${reimbApplication.companyName}]]*/ '',
+            submitTime: /*[[${reimbApplication.submitTime != null ? #dates.format(reimbApplication.submitTime, 'yyyy-MM-dd HH:mm:ss') : ''}]]*/ '',
+            employeeName: /*[[${reimbApplication.employeeName}]]*/ '',
+            projectName: /*[[${reimbApplication.projectName}]]*/ '',
+            projectCode: /*[[${reimbApplication.projectCode}]]*/ '',
+            reason: /*[[${reimbApplication.reason}]]*/ '',
+            loanAmount: /*[[${reimbApplication.loanAmount}]]*/ 0,
+            days: /*[[${reimbApplication.days}]]*/ 0,
+            totalAmount: /*[[${reimbApplication.totalAmount}]]*/ 0,
+            validationStatus: /*[[${reimbApplication.validationStatus}]]*/ '',
+            dataSource: /*[[${reimbApplication.dataSource}]]*/ '',
+            paperReimbUploads: /*[[${paperReimbUploads}]]*/ [],
+            tripInfoList: /*[[${tripInfoList}]]*/ [],
+            categoryDetails: /*[[${categoryDetails}]]*/ []
+        };
+
+        function openExpenseFormModal() {
+            if (isOfflinePaperApplication()) {
+                renderPaperReimbImages();
+                $('#expenseFormModalLabel').text('纸质报销单');
+                $('#expenseFormModal').modal('show');
+                return;
+            }
+            $('#expenseFormModalLabel').text('报销单');
+            renderAdminExpenseForm(expenseFormData);
+            $('#expenseFormModal').modal('show');
+        }
+
+        function closeExpenseFormModal() {
+            $('#expenseFormModal').modal('hide');
+        }
+
+        function printAllDocuments() {
+            var receiptImages = getReceiptPrintImages();
+            var printHtml;
+            if (isOfflinePaperApplication()) {
+                var paperImages = getPaperReimbPrintImages();
+                if (!paperImages.length) {
+                    $.modal.msgWarning('未找到上传的纸质报销单图片');
+                    return;
+                }
+                printHtml = buildPaperPrintDocumentHtml(paperImages, receiptImages);
+            } else {
+                renderAdminExpenseForm(expenseFormData);
+                var expenseHtml = document.getElementById('adminExpenseForm').innerHTML;
+                printHtml = buildPrintDocumentHtml(expenseHtml, receiptImages);
+            }
+            var printFrame = ensurePrintFrame();
+            var printDocument = printFrame.contentWindow.document;
+            printDocument.open();
+            printDocument.write(printHtml);
+            printDocument.close();
+            waitForPrintImages(printDocument).then(function() {
+                printFrame.contentWindow.focus();
+                printFrame.contentWindow.print();
+            });
+        }
+
+        function isOfflinePaperApplication() {
+            return expenseFormData.dataSource === '线下纸质';
+        }
+
+        function renderPaperReimbImages() {
+            var uploads = expenseFormData.paperReimbUploads || [];
+            if (!uploads.length) {
+                document.getElementById('adminExpenseForm').innerHTML = '<div class="paper-reimb-empty">未找到上传的纸质报销单图片</div>';
+                return;
+            }
+            var html = uploads.map(function(upload, index) {
+                var imageUrl = upload.imageUrl || '';
+                if (!imageUrl) {
+                    return '';
+                }
+                return '<img class="paper-reimb-image" src="' + escapeHtml(imageUrl) + '" alt="纸质报销单' + (index + 1) + '" onclick="previewImage(this.src)">';
+            }).join('');
+            document.getElementById('adminExpenseForm').innerHTML = '<div class="paper-reimb-viewer">' + html + '</div>';
+        }
+
+        function getPaperReimbPrintImages() {
+            var images = [];
+            (expenseFormData.paperReimbUploads || []).forEach(function(upload, index) {
+                if (!upload.imageUrl) {
+                    return;
+                }
+                images.push({
+                    src: toAbsoluteUrl(upload.imageUrl),
+                    invoiceNumber: '纸质报销单',
+                    index: index + 1
+                });
+            });
+            return images;
+        }
+
+        function getReceiptPrintImages() {
+            var images = [];
+            $('.receipt-print-image').each(function(index) {
+                var src = this.currentSrc || this.src || $(this).attr('src');
+                if (!src) {
+                    return;
+                }
+                images.push({
+                    src: toAbsoluteUrl(src),
+                    invoiceNumber: $(this).data('invoice-number') || '',
+                    index: index + 1
+                });
+            });
+            return images;
+        }
+
+        function ensurePrintFrame() {
+            var printFrame = document.getElementById('printDocumentsFrame');
+            if (!printFrame) {
+                printFrame = document.createElement('iframe');
+                printFrame.id = 'printDocumentsFrame';
+                printFrame.style.position = 'fixed';
+                printFrame.style.right = '0';
+                printFrame.style.bottom = '0';
+                printFrame.style.width = '0';
+                printFrame.style.height = '0';
+                printFrame.style.border = '0';
+                document.body.appendChild(printFrame);
+            }
+            return printFrame;
+        }
+
+        function buildPrintDocumentHtml(expenseHtml, receiptImages) {
+            var receiptPages = receiptImages.map(function(item) {
+                var title = item.invoiceNumber ? '票据 ' + item.index + '：' + escapeHtml(item.invoiceNumber) : '票据 ' + item.index;
+                return `
+                    <section class="print-page receipt-print-page">
+                        <div class="receipt-print-title">${title}</div>
+                        <img class="receipt-print-image-full" src="${escapeHtml(item.src)}" alt="${title}">
+                    </section>
+                `;
+            }).join('');
+            return `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>打印所有单据</title>
+                    <style>${getPrintDocumentStyles()}</style>
+                </head>
+                <body>
+                    <section class="print-page expense-print-page">${expenseHtml}</section>
+                    ${receiptPages}
+                </body>
+                </html>
+            `;
+        }
+
+        function buildPaperPrintDocumentHtml(paperImages, receiptImages) {
+            var paperPages = paperImages.map(function(item) {
+                var title = '纸质报销单 ' + item.index;
+                return `
+                    <section class="print-page receipt-print-page">
+                        <div class="receipt-print-title">${title}</div>
+                        <img class="receipt-print-image-full" src="${escapeHtml(item.src)}" alt="${title}">
+                    </section>
+                `;
+            }).join('');
+            var receiptPages = receiptImages.map(function(item) {
+                var title = item.invoiceNumber ? '票据 ' + item.index + '：' + escapeHtml(item.invoiceNumber) : '票据 ' + item.index;
+                return `
+                    <section class="print-page receipt-print-page">
+                        <div class="receipt-print-title">${title}</div>
+                        <img class="receipt-print-image-full" src="${escapeHtml(item.src)}" alt="${title}">
+                    </section>
+                `;
+            }).join('');
+            return `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>打印所有单据</title>
+                    <style>${getPrintDocumentStyles()}</style>
+                </head>
+                <body>
+                    ${paperPages}
+                    ${receiptPages}
+                </body>
+                </html>
+            `;
+        }
+
+        function getPrintDocumentStyles() {
+            return `
+                @page { size: A4 landscape; margin: 8mm; }
+                * { box-sizing: border-box; }
+                body {
+                    margin: 0;
+                    color: #222;
+                    font-family: "Microsoft YaHei", Arial, sans-serif;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+                .print-page {
+                    width: 100%;
+                    page-break-after: always;
+                    break-after: page;
+                }
+                .print-page:last-child {
+                    page-break-after: auto;
+                    break-after: auto;
+                }
+                .expense-print-page {
+                    padding: 0;
+                }
+                .expense-form {
+                    min-width: 0;
+                    width: 100%;
+                    background: #fff;
+                    border: 1px solid #dfe4ee;
+                    border-radius: 0;
+                    overflow: hidden;
+                    color: #333;
+                }
+                .expense-title {
+                    padding: 10px;
+                    text-align: center;
+                    font-size: 22px;
+                    font-weight: 700;
+                    letter-spacing: 0.12em;
+                }
+                .expense-row {
+                    display: grid;
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                    border-top: 1px solid #dfe4ee;
+                }
+                .expense-cell {
+                    min-height: 32px;
+                    padding: 6px 8px;
+                    border-right: 1px solid #dfe4ee;
+                    font-size: 12px;
+                    line-height: 1.45;
+                }
+                .expense-cell:last-child {
+                    border-right: 0;
+                }
+                .expense-label {
+                    color: #666;
+                    font-weight: 600;
+                }
+                .expense-value {
+                    color: #222;
+                    word-break: break-all;
+                }
+                .expense-table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    table-layout: fixed;
+                    border-top: 1px solid #dfe4ee;
+                }
+                .expense-table th,
+                .expense-table td {
+                    padding: 5px 4px;
+                    border: 1px solid #dfe4ee;
+                    font-size: 10px;
+                    text-align: center;
+                    vertical-align: middle;
+                    word-break: break-all;
+                }
+                .expense-table th {
+                    background: #f4f6fb;
+                    color: #333;
+                    font-weight: 600;
+                }
+                .expense-summary-row td {
+                    background: #fbfcff;
+                    font-weight: 600;
+                }
+                .expense-total-line {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                }
+                .expense-total-major {
+                    flex: 1;
+                    min-width: 360px;
+                }
+                .expense-total-minor {
+                    margin-left: auto;
+                    min-width: 130px;
+                    text-align: right;
+                    font-weight: 700;
+                }
+                .text-right {
+                    text-align: right !important;
+                }
+                .label {
+                    display: inline-block;
+                    padding: 2px 6px;
+                    border-radius: 3px;
+                    color: #fff;
+                    font-size: 11px;
+                }
+                .label-success { background: #1ab394; }
+                .label-danger { background: #ed5565; }
+                .receipt-print-page {
+                    min-height: 190mm;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: flex-start;
+                    padding: 0;
+                }
+                .receipt-print-title {
+                    width: 100%;
+                    margin: 0 0 6mm;
+                    font-size: 16px;
+                    font-weight: 700;
+                    text-align: left;
+                }
+                .receipt-print-image-full {
+                    display: block;
+                    max-width: 100%;
+                    max-height: 178mm;
+                    object-fit: contain;
+                    margin: 0 auto;
+                }
+            `;
+        }
+
+        function waitForPrintImages(printDocument) {
+            var images = Array.prototype.slice.call(printDocument.images || []);
+            if (!images.length) {
+                return Promise.resolve();
+            }
+            return Promise.all(images.map(function(image) {
+                return new Promise(function(resolve) {
+                    if (image.complete) {
+                        resolve();
+                        return;
+                    }
+                    image.onload = resolve;
+                    image.onerror = resolve;
+                });
+            })).then(function() {
+                return new Promise(function(resolve) {
+                    setTimeout(resolve, 100);
+                });
+            });
+        }
+
+        function toAbsoluteUrl(url) {
+            var link = document.createElement('a');
+            link.href = url;
+            return link.href;
+        }
+
+        function renderAdminExpenseForm(d) {
+            var trips = d.tripInfoList || [];
+            var categorySummary = summarizeAdminExpenseCategories(d.categoryDetails || []);
+            var transportTotal = trips.reduce(function(sum, trip) {
+                return sum + firstNumber(trip.ticketPrice);
+            }, 0);
+            var totalAmount = Number(d.totalAmount || 0);
+            var rows = Array.from({ length: 6 }, function(_, index) {
+                var trip = trips[index];
+                var otherItem = categorySummary.otherItems[index];
+                var departure = trip ? parseTripDate(getTripTimeText(index, 'departure') || trip.departureTime) : null;
+                var arrival = trip ? parseTripDate(getTripTimeText(index, 'arrival') || trip.arrivalTime) : null;
+                return `
+                    <tr>
+                        <td>${trip ? departure.month : ''}</td>
+                        <td>${trip ? departure.day : ''}</td>
+                        <td>${trip ? departure.hour : ''}</td>
+                        <td>${trip ? escapeHtml(trip.departureCity || '-') : ''}</td>
+                        <td>${trip ? arrival.month : ''}</td>
+                        <td>${trip ? arrival.day : ''}</td>
+                        <td>${trip ? arrival.hour : ''}</td>
+                        <td>${trip ? escapeHtml(trip.destinationCity || '-') : ''}</td>
+                        <td>${trip ? getTripTypeText(trip.tripType) : ''}</td>
+                        <td>${trip ? (trip.receiptCount || 0) : ''}</td>
+                        <td class="text-right">${trip ? formatAmount(trip.ticketPrice) : ''}</td>
+                        <td>${index === 0 && categorySummary.subsidyAmount > 0 ? escapeHtml(d.days || '-') : ''}</td>
+                        <td class="text-right">${index === 0 && categorySummary.subsidyAmount > 0 ? formatAmount(categorySummary.subsidyAmount) : ''}</td>
+                        <td>${otherItem ? escapeHtml(otherItem.categoryName || '-') : ''}</td>
+                        <td>${otherItem ? otherItem.receiptCount : ''}</td>
+                        <td class="text-right">${otherItem ? formatAmount(otherItem.amount) : ''}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            var summaryRow = `
+                <tr class="expense-summary-row">
+                    <td colspan="9">合计</td>
+                    <td></td>
+                    <td class="text-right">${formatAmount(transportTotal)}</td>
+                    <td>${escapeHtml(d.days || '-')}</td>
+                    <td class="text-right">${formatAmount(categorySummary.subsidyAmount)}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="text-right">${formatAmount(categorySummary.otherAmount)}</td>
+                </tr>
+            `;
+
+            document.getElementById('adminExpenseForm').innerHTML = `
+                <div class="expense-form">
+                    <div class="expense-title">差旅报销单</div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">单位：</span><span class="expense-value">${escapeHtml(d.companyName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 3;"><span class="expense-label">提交时间：</span><span class="expense-value">${formatChineseDate(d.submitTime)}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">出差人：</span><span class="expense-value">${escapeHtml(d.employeeName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目名称：</span><span class="expense-value">${escapeHtml(d.projectName || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">项目编号：</span><span class="expense-value">${escapeHtml(d.projectCode || '-')}</span></div>
+                    </div>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 4;"><span class="expense-label">出差事由：</span><span class="expense-value">${escapeHtml(d.reason || '-')}</span></div>
+                        <div class="expense-cell" style="grid-column: span 2;"><span class="expense-label">借款金额：</span><span class="expense-value">${formatAmount(d.loanAmount)}</span></div>
+                    </div>
+                    <table class="expense-table">
+                        <thead>
+                            <tr>
+                                <th colspan="4">出发</th>
+                                <th colspan="4">到达</th>
+                                <th colspan="3">交通费</th>
+                                <th colspan="2">出差补贴</th>
+                                <th colspan="3">其他费用</th>
+                            </tr>
+                            <tr>
+                                <th>月</th><th>日</th><th>时</th><th>地点</th>
+                                <th>月</th><th>日</th><th>时</th><th>地点</th>
+                                <th>交通工具</th><th>单据张数</th><th>金额</th>
+                                <th>天数</th><th>金额</th>
+                                <th>项目</th><th>单据张数</th><th>金额</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows}
+                            ${summaryRow}
+                        </tbody>
+                    </table>
+                    <div class="expense-row">
+                        <div class="expense-cell" style="grid-column: span 6;">
+                            <div class="expense-total-line">
+                                <span class="expense-label">报销总额：</span>
+                                <span class="expense-value expense-total-major">人民币（大写）${toChineseMoneyUpper(totalAmount)}</span>
+                                <span class="expense-value expense-total-minor">小写 ${formatAmount(totalAmount)}</span>
+                                ${formatValidationStatus(d.validationStatus)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function summarizeAdminExpenseCategories(details) {
+            var summary = {
+                transportAmount: 0,
+                subsidyAmount: 0,
+                otherAmount: 0,
+                otherItems: []
+            };
+            details.forEach(function(detail) {
+                var code = detail.categoryCode || '';
+                var isSubsidy = detail.configType === '1' || code.indexOf('subsidy') >= 0;
+                var amount = isSubsidy ? getSubsidyCategoryAmount(detail) : getActualCategoryAmount(detail);
+                if (code === 'transport') {
+                    summary.transportAmount += amount;
+                    return;
+                }
+                if (isSubsidy) {
+                    summary.subsidyAmount += amount;
+                    return;
+                }
+                summary.otherAmount += amount;
+                summary.otherItems.push({
+                    categoryName: detail.categoryName || '',
+                    receiptCount: Number(detail.receiptCount || 0),
+                    amount: amount
+                });
+            });
+            return summary;
+        }
+
+        function getActualCategoryAmount(detail) {
+            return firstNumber(detail.actualMaxAmount, detail.receiptTotalAmount, detail.manualSubsidyAmount);
+        }
+
+        function getSubsidyCategoryAmount(detail) {
+            return firstNumber(detail.manualSubsidyAmount, detail.actualMaxAmount, detail.receiptTotalAmount);
+        }
+
+        function firstNumber() {
+            for (var i = 0; i < arguments.length; i++) {
+                var value = arguments[i];
+                if (value !== null && value !== undefined && value !== '') {
+                    return Number(value) || 0;
+                }
+            }
+            return 0;
+        }
+
+        function formatAmount(value) {
+            return '¥' + (Number(value || 0)).toFixed(2);
+        }
+
+        function formatChineseDate(value) {
+            var date = parseTripDate(value);
+            if (!date.raw) {
+                return '-';
+            }
+            return date.year + '年' + date.month + '月' + date.day + '日';
+        }
+
+        function parseTripDate(value) {
+            if (!value) {
+                return { raw: '', year: '', month: '', day: '', hour: '' };
+            }
+            var text = String(value);
+            var match = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}))?/);
+            if (match) {
+                return {
+                    raw: text,
+                    year: match[1],
+                    month: String(Number(match[2])),
+                    day: String(Number(match[3])),
+                    hour: match[4] ? String(Number(match[4])) : ''
+                };
+            }
+            var date = new Date(text.replace(/-/g, '/'));
+            if (!isNaN(date.getTime())) {
+                return {
+                    raw: text,
+                    year: String(date.getFullYear()),
+                    month: String(date.getMonth() + 1),
+                    day: String(date.getDate()),
+                    hour: String(date.getHours())
+                };
+            }
+            return { raw: text, year: '', month: '', day: '', hour: '' };
+        }
+
+        function getTripTimeText(index, type) {
+            var item = $('#expenseTripTimeTexts span[data-index="' + index + '"]');
+            if (!item.length) {
+                return '';
+            }
+            return item.data(type + '-time') || '';
+        }
+
+        function getTripTypeText(type) {
+            var map = {
+                plane: '飞机',
+                train: '火车',
+                bus: '汽车',
+                taxi: '出租车',
+                subway: '地铁',
+                ship: '轮船',
+                other: '其他',
+                '1': '飞机',
+                '2': '火车',
+                '3': '汽车',
+                '4': '出租车',
+                '5': '地铁',
+                '6': '轮船'
+            };
+            return map[type] || type || '';
+        }
+
+        function toChineseMoneyUpper(amount) {
+            var value = Math.round(Number(amount || 0) * 100);
+            if (!value) {
+                return '零元整';
+            }
+            var digitText = '零壹贰叁肆伍陆柒捌玖'.split('');
+            var sectionUnits = '元万亿兆'.split('');
+            var digitUnits = ['', '拾', '佰', '仟'];
+            var integer = Math.floor(value / 100);
+            var fraction = value % 100;
+            var result = '';
+            var sectionIndex = 0;
+            var needZero = false;
+            while (integer > 0) {
+                var section = integer % 10000;
+                if (needZero && section > 0) {
+                    result = digitText[0] + result;
+                }
+                var sectionText = sectionToChinese(section, digitText, digitUnits);
+                if (sectionText) {
+                    result = sectionText + sectionUnits[sectionIndex] + result;
+                }
+                needZero = section > 0 && section < 1000;
+                integer = Math.floor(integer / 10000);
+                sectionIndex++;
+            }
+            if (!result) {
+                result = digitText[0] + sectionUnits[0];
+            }
+            var jiao = Math.floor(fraction / 10);
+            var fen = fraction % 10;
+            if (jiao === 0 && fen === 0) {
+                return result + '整';
+            }
+            if (jiao > 0) {
+                result += digitText[jiao] + '角';
+            }
+            if (fen > 0) {
+                if (jiao === 0) {
+                    result += digitText[0];
+                }
+                result += digitText[fen] + '分';
+            }
+            return result;
+        }
+
+        function sectionToChinese(section, digitText, digitUnits) {
+            var text = '';
+            var zero = true;
+            for (var i = 0; i < 4; i++) {
+                var digit = section % 10;
+                if (digit === 0) {
+                    if (!zero) {
+                        zero = true;
+                        text = digitText[0] + text;
+                    }
+                } else {
+                    zero = false;
+                    text = digitText[digit] + digitUnits[i] + text;
+                }
+                section = Math.floor(section / 10);
+            }
+            return text.replace(/零+$/g, '');
+        }
+
+        function formatValidationStatus(status) {
+            if (status === 'normal') {
+                return '<span class="label label-success">正常</span>';
+            }
+            if (status === 'over') {
+                return '<span class="label label-danger">超标</span>';
+            }
+            return '';
+        }
+
+        function escapeHtml(value) {
+            return String(value === null || value === undefined ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 预览图片
+        function previewImage(imageUrl) {
+            if (window.CyImagePreview) {
+                window.CyImagePreview.open(imageUrl);
+                return;
+            }
+            $('#previewImage').attr('src', imageUrl);
+            $('#imagePreviewModal').modal('show');
+        }
+        
+        // 关闭图片预览
+        function closeImagePreview() {
+            $('#imagePreviewModal').modal('hide');
+        }
+        
+        // 获取所有票据的纸质状态选择（供父窗口调用）
+        function getPaperStatusSelections() {
+            var selections = [];
+            $('.paper-status-checkbox:checked').each(function() {
+                var receiptId = $(this).data('receipt-id');
+                var paperStatus = $(this).data('paper-status');
+                selections.push({
+                    receiptId: receiptId,
+                    paperStatus: paperStatus
+                });
+            });
+            return selections;
+        }
+    </script>
+    <script>
+        function notifyParentResize() {
+            if (window.parent && window.parent !== window && window.frameElement && window.parent.resizeApproveIframe) {
+                window.parent.resizeApproveIframe(window.frameElement);
+            }
+        }
+
+        $(function() {
+            notifyParentResize();
+            setTimeout(notifyParentResize, 300);
+            $('img').on('load', notifyParentResize);
+        });
+    </script>
+</body>
+</html>

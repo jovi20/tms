@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyScanConnectionMapper">
+
+    <resultMap type="CyScanConnection" id="CyScanConnectionResult">
+        <id     property="id"             column="id" />
+        <result property="connectionCode" column="connection_code" />
+        <result property="userId"         column="user_id" />
+        <result property="userName"       column="user_name" />
+        <result property="memberId"       column="member_id" />
+        <result property="memberName"     column="member_name" />
+        <result property="companyId"      column="company_id" />
+        <result property="companyName"    column="company_name" />
+        <result property="status"         column="status" />
+        <result property="expireTime"     column="expire_time" />
+        <result property="createTime"     column="create_time" />
+        <result property="updateTime"     column="update_time" />
+    </resultMap>
+
+    <select id="selectByConnectionCode" parameterType="String" resultMap="CyScanConnectionResult">
+        select id, connection_code, user_id, user_name, member_id, member_name,
+               company_id, company_name, status, expire_time, create_time, update_time
+        from t_cy_scan_connection
+        where connection_code = #{connectionCode}
+    </select>
+
+    <select id="selectById" parameterType="String" resultMap="CyScanConnectionResult">
+        select id, connection_code, user_id, user_name, member_id, member_name,
+               company_id, company_name, status, expire_time, create_time, update_time
+        from t_cy_scan_connection
+        where id = #{id}
+    </select>
+
+    <select id="selectLatestConnectedByUserId" resultMap="CyScanConnectionResult">
+        select id, connection_code, user_id, user_name, member_id, member_name,
+               company_id, company_name, status, expire_time, create_time, update_time
+        from t_cy_scan_connection
+        where user_id = #{userId}
+        and status = '1'
+        order by update_time desc, create_time desc
+        limit 1
+    </select>
+
+    <insert id="insert" parameterType="CyScanConnection">
+        insert into t_cy_scan_connection
+        (id, connection_code, user_id, user_name, member_id, member_name,
+         company_id, company_name, status, expire_time, create_time, update_time)
+        values
+        (#{id}, #{connectionCode}, #{userId}, #{userName}, #{memberId}, #{memberName},
+         #{companyId}, #{companyName}, #{status}, #{expireTime}, sysdate(), sysdate())
+    </insert>
+
+    <update id="update" parameterType="CyScanConnection">
+        update t_cy_scan_connection
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="memberId != null">member_id = #{memberId},</if>
+            <if test="memberName != null">member_name = #{memberName},</if>
+            <if test="companyId != null">company_id = #{companyId},</if>
+            <if test="companyName != null">company_name = #{companyName},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = sysdate(),
+        </trim>
+        where id = #{id}
+    </update>
+
+</mapper>

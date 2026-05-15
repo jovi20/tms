@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.chengyun.mapper.CyMemberInfoBasicMapper">
+    
+    <resultMap type="CyMemberInfoBasic" id="CyMemberInfoBasicResult">
+        <id     property="id"                column="id"                />
+        <result property="name"              column="name"              />
+        <result property="belongCompanyId"   column="belong_company_id" />
+        <result property="idCardNo"          column="cert_no"           />
+        <result property="departmentName"    column="department_nm"     />
+        <result property="mobile"            column="mobile"            />
+    </resultMap>
+
+    <select id="selectMemberByMemberId" parameterType="String" resultMap="CyMemberInfoBasicResult">
+        select id, name, belong_company_id, cert_no, department_nm
+        from t_cy_member_info_basic
+        where id = #{id}
+    </select>
+
+    <select id="selectAppMobileColumnNames" resultType="String">
+        select column_name
+        from information_schema.columns
+        where table_schema = database()
+          and table_name = 't_cy_member_info_basic'
+          and lower(column_name) in ('mobile', 'phone', 'telephone', 'tel', 'phonenumber', 'phone_no', 'mobile_phone', 'contact_phone')
+        order by field(lower(column_name), 'mobile', 'phone', 'telephone', 'tel', 'phonenumber', 'phone_no', 'mobile_phone', 'contact_phone')
+    </select>
+
+    <select id="selectMembersByMobileAndName" resultMap="CyMemberInfoBasicResult">
+        select id, name, belong_company_id, cert_no, department_nm, ${mobileColumn} as mobile
+        from t_cy_member_info_basic
+        where ${mobileColumn} = #{mobile}
+          and name = #{name}
+    </select>
+
+</mapper>

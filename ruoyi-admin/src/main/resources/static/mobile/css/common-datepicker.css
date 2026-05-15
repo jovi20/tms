@@ -1,0 +1,218 @@
+/* ============================================
+   移动端日期选择器公共样式
+   适用于所有需要日期选择的页面
+   ============================================ */
+
+/* 自定义日期选择器触发器 */
+.date-picker {
+    position: relative;
+}
+
+.date-trigger {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1.5px solid #e8e8e8;
+    border-radius: 10px;
+    font-size: 16px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.date-trigger:hover {
+    border-color: #667eea;
+}
+
+.date-trigger.active {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.date-trigger .placeholder {
+    color: #bbb;
+}
+
+.date-trigger .calendar-icon {
+    font-size: 18px;
+}
+
+/* 日期选择器弹窗 */
+.date-popup {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+    z-index: 10000;
+    display: none;
+    max-height: 80vh;
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+.date-popup.show {
+    display: flex;
+    flex-direction: column;
+}
+
+.date-popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    flex-shrink: 0;
+}
+
+.date-popup-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+}
+
+.date-popup-close {
+    font-size: 24px;
+    color: #999;
+    cursor: pointer;
+    padding: 0 5px;
+}
+
+/* 年月选择器 */
+.date-year-month {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    flex-shrink: 0;
+}
+
+.year-month-btn {
+    padding: 8px 15px;
+    background: #f5f7fa;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.year-month-btn:hover {
+    background: #e8eaed;
+}
+
+/* 星期标题 */
+.date-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 10px 15px;
+    border-bottom: 1px solid #f0f0f0;
+    flex-shrink: 0;
+}
+
+.weekday {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    padding: 8px 0;
+}
+
+/* 日期网格 */
+.date-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    padding: 10px 15px;
+    flex: 1;
+    overflow-y: auto;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.date-cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #333;
+}
+
+.date-cell:hover {
+    background: #f0f5ff;
+}
+
+.date-cell.other-month {
+    color: #ccc;
+}
+
+.date-cell.today {
+    border: 2px solid #667eea;
+    font-weight: 600;
+}
+
+.date-cell.selected {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: 600;
+}
+
+.date-cell.disabled {
+    color: #ddd;
+    cursor: not-allowed;
+}
+
+/* 确认按钮 */
+.date-confirm-btn {
+    width: calc(100% - 40px);
+    margin: 15px 20px 20px;
+    padding: 14px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.date-confirm-btn:active {
+    transform: scale(0.98);
+}
+
+/* 遮罩层 */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+    display: none;
+}
+
+.overlay.show {
+    display: block;
+}

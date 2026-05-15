@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <th:block th:include="include :: bootstrap-select-css" />
+    <style>
+        #iframeImagePreviewModal {
+            z-index: 2060 !important;
+        }
+        #iframeImagePreviewModal .modal-dialog {
+            width: 92%;
+            max-width: 1180px;
+            margin: 24px auto;
+        }
+        #iframeImagePreviewModal .modal-body {
+            height: calc(100vh - 112px);
+            max-height: calc(100vh - 112px);
+            padding: 12px;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f7fa;
+        }
+        #iframePreviewImage {
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: contain;
+            background: #fff;
+        }
+        #paperSlipList img,
+        #scanReceiptList img {
+            object-fit: contain !important;
+            background: #f7f8fa;
+        }
+        #paperSlipList img {
+            height: 150px !important;
+        }
+        #scanReceiptList img {
+            width: 82px !important;
+            height: 82px !important;
+        }
+        #createModal .bootstrap-select {
+            width: 100% !important;
+        }
+        #approveModal {
+            overflow: hidden !important;
+        }
+        #approveModal .modal-dialog {
+            margin-top: 20px !important;
+            margin-bottom: 20px !important;
+        }
+        #approveModal .modal-content {
+            max-height: calc(100vh - 40px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        #approveModal .modal-body {
+            padding: 0 !important;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+        #approveModal .modal-header,
+        #approveModal .modal-footer {
+            flex: 0 0 auto;
+        }
+        #approveModal .modal-footer {
+            background: #fff;
+            position: relative;
+            z-index: 2;
+        }
+        #approveModal iframe {
+            width: 100%;
+            border: 0;
+            display: block;
+            overflow: hidden;
+        }
+    </style>
+    <th:block th:include="include :: header('纸质报销单管理')" />
+</head>
+<body class="gray-bg">
+     <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="formId">
+                    <div class="select-list">
+                        <ul>
+                            <li>
+                                <label>申请单号：</label>
+                                <input type="text" name="applicationNo"/>
+                            </li>
+                            <li>
+                                <label>员工姓名：</label>
+                                <input type="text" name="employeeName"/>
+                            </li>
+                            <li>
+                                <label>企业名称：</label>
+                                <input type="text" name="companyName"/>
+                            </li>
+                            <li>
+                                <label>报销类型：</label>
+                                <select name="reimbType">
+                                    <option value="">所有</option>
+                                    <option value="travel">差旅</option>
+                                    <option value="entertainment">业务招待</option>
+                                    <option value="office">办公费用</option>
+                                    <option value="transport">交通补贴</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </li>
+                             <li>
+                                 <label>校验状态：</label>
+                                 <select name="validationStatus">
+                                     <option value="">所有</option>
+                                     <option value="normal">正常</option>
+                                     <option value="over">超标</option>
+                                 </select>
+                             </li>
+                            <li>
+                                <label>申请状态：</label>
+                                <select name="status">
+                                    <option value="">所有</option>
+                                    <option value="submitted">已提交</option>
+                                    <option value="approvedB">业务审核通过</option>
+                                    <option value="rejectedB">业务审核拒绝</option>
+                                    <option value="approvedC">客户审批通过</option>
+                                    <option value="rejectedC">客户审批拒绝</option>
+                                    <option value="cancelled">已取消</option>
+                                    <option value="finished">已完成</option>
+                                </select>
+                            </li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="btn-group-sm" id="toolbar" role="group">
+                <a class="btn btn-primary" onclick="startPaperScanUpload()" shiro:hasPermission="chengyun:paperReimbAudit:add">
+                    <i class="fa fa-qrcode"></i> 扫描上传
+                </a>
+                <a class="btn btn-success" onclick="$.table.exportExcel()" shiro:hasPermission="chengyun:paperReimbAudit:export">
+                    <i class="fa fa-download"></i> 导出
+                </a>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+    <th:block th:include="include :: footer" />
+    <th:block th:include="include :: bootstrap-select-js" />
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+    <!-- 图片预览模态框（用于iframe中的图片预览） -->
+    <div class="modal fade cy-image-preview-modal" id="iframeImagePreviewModal" tabindex="-1" role="dialog" aria-labelledby="iframeImagePreviewLabel">
+        <div class="modal-dialog modal-lg" role="document" style="margin: 30px auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closeIframeImagePreview()" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="iframeImagePreviewLabel">票据预览</h4>
+                </div>
+                <div class="modal-body" style="text-align: center; padding: 20px;">
+                    <img id="iframePreviewImage" src="" alt="票据预览" style="max-width: 100%; max-height: 80vh; object-fit: contain;" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 纸质票据数据录入模态框 -->
+    <div class="modal fade" id="createModal" tabindex="-1" role="dialog" aria-labelledby="createModalLabel">
+        <div class="modal-dialog" role="document" style="width: 980px; max-width: calc(100vw - 40px); margin: 40px auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closeCreateModal()" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="createModalLabel">员工纸质票据数据录入</h4>
+                </div>
+                <div class="modal-body" style="padding: 20px; max-height: calc(100vh - 180px); overflow-y: auto;">
+                    <div id="phoneConnectionInfo" style="margin-bottom:15px; padding:10px 12px; background:#f0f9eb; border:1px solid #d9f2d0; border-radius:6px; color:#3c763d;">
+                        手机已连接，上传内容会实时显示在下方。
+                    </div>
+                    <form id="createForm" class="form-horizontal">
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label"><span style="color:red;">*</span> 员工姓名：</label>
+                            <div class="col-sm-8">
+                                <input type="text" id="employeeNameInput" class="form-control" placeholder="请输入员工姓名（至少2个字）" autocomplete="off" />
+                                <div id="employeeDropdown" style="display:none; position:absolute; z-index:9999; background:#fff; border:1px solid #ddd; border-top:none; max-height:220px; overflow-y:auto; width:calc(100% - 25px); box-shadow:0 3px 6px rgba(0,0,0,0.15);"></div>
+                                <input type="hidden" id="selectedEmployeeId" />
+                                <input type="hidden" id="selectedCompanyId" />
+                                <input type="hidden" id="selectedCompanyName" />
+                                <input type="hidden" id="selectedIdCardNo" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">报销类型：</label>
+                            <div class="col-sm-8">
+                                <input type="text" class="form-control" value="差旅报销" disabled />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label"><span style="color:red;">*</span> 出差城市：</label>
+                            <div class="col-sm-8">
+                                <select id="destinationCitySelect" class="form-control selectpicker" data-live-search="true" data-none-selected-text="请选择出差城市" data-live-search-placeholder="输入城市名称搜索">
+                                    <option value="">请选择出差城市</option>
+                                </select>
+                                <input type="hidden" id="destinationCityInput" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label"><span style="color:red;">*</span> 出差时间：</label>
+                            <div class="col-sm-4" style="padding-right:5px;">
+                                <div class="input-group date">
+                                    <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                                    <input type="text" id="startDateInput" class="form-control" placeholder="yyyy-MM-dd" autocomplete="off" readonly />
+                                </div>
+                            </div>
+                            <label class="col-sm-1 control-label" style="text-align:center; padding-left:0; padding-right:0;">至</label>
+                            <div class="col-sm-4" style="padding-left:5px;">
+                                <div class="input-group date">
+                                    <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                                    <input type="text" id="endDateInput" class="form-control" placeholder="yyyy-MM-dd" autocomplete="off" readonly />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">交通费：</label>
+                            <div class="col-sm-8">
+                                <input type="number" id="transportAmountInput" class="form-control" placeholder="根据交通票据自动计算" step="0.01" min="0" value="0" readonly />
+                                <span class="help-block m-b-none" id="transportAmountTip">交通费按已上传交通票据金额展示。</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">住宿费：</label>
+                            <div class="col-sm-8">
+                                <input type="number" id="lodgingAmountInput" class="form-control" placeholder="可按住宿票据和限额调整" step="0.01" min="0" value="0" />
+                                <span class="help-block m-b-none" id="lodgingAmountTip">住宿费默认按票据金额与限额较低者展示，可手动调整。</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">差旅费补助：</label>
+                            <div class="col-sm-8">
+                                <input type="number" id="subsidyAmountInput" class="form-control" placeholder="请输入差旅费补助金额" step="0.01" min="0" value="0" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">合计金额：</label>
+                            <div class="col-sm-8">
+                                <input type="text" id="totalAmountDisplay" class="form-control" value="￥0.00" readonly style="font-weight:bold; color:#e6a23c;" />
+                            </div>
+                        </div>
+
+                        <div class="hr-line-dashed"></div>
+
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">纸质报销单：</label>
+                            <div class="col-sm-9">
+                                <div id="paperSlipList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap:10px;">
+                                    <div style="color:#999; padding:12px 0;">暂无上传</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">票据：</label>
+                            <div class="col-sm-9">
+                                <div id="scanReceiptList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:10px;">
+                                    <div style="color:#999; padding:12px 0;">暂无上传</div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" onclick="closeCreateModal()">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitCreate()"><i class="fa fa-check"></i> 提交</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 扫描连接模态框 -->
+    <div class="modal fade" id="scanModal" tabindex="-1" role="dialog" aria-labelledby="scanModalLabel">
+        <div class="modal-dialog" role="document" style="width: 520px; margin: 60px auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closeScanModal()" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="scanModalLabel">扫描连接手机</h4>
+                </div>
+                <div class="modal-body" style="padding: 20px; text-align: center;">
+                    <div id="scanQrcodeContainer" style="display:inline-block; padding:15px; background:#fff; border:1px solid #eee; border-radius:8px;"></div>
+                    <p style="margin-top:15px; color:#606266; font-size:14px;">请使用手机扫描上方二维码</p>
+                    <p id="scanStatusText" style="color:#909399; font-size:13px;">等待手机连接...</p>
+                    <div id="scanConnectedInfo" style="display:none; margin-top:15px; padding:15px; background:#f0f9eb; border-radius:6px;">
+                        <p style="font-size:16px; font-weight:600; color:#67C23A;">&#9989; 已连接</p>
+                        <p id="scanMemberInfo" style="font-size:14px; color:#606266;"></p>
+                        <p id="scanUploadInfo" style="font-size:13px; color:#909399; margin-top:8px;"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" onclick="closeScanModal()">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        var prefix = ctx + "chengyun/paperReimbAudit";
+        var currentApproveId = null;
+
+        $(function() {
+            $('#destinationCitySelect').selectpicker();
+
+            $('#iframeImagePreviewModal').on('hidden.bs.modal', function() {
+                $('#iframePreviewImage').attr('src', '');
+                if ($('#createModal').hasClass('in') || $('#approveModal').hasClass('in')) {
+                    $('body').addClass('modal-open');
+                }
+            });
+
+            $('#scanModal').on('hidden.bs.modal', function() {
+                stopScanPoll();
+            });
+
+            $('#createModal').on('hidden.bs.modal', function() {
+                stopUploadPoll();
+                stopScanPoll();
+            });
+
+            var options = {
+                url: prefix + "/list",
+                createUrl: prefix + "/add",
+                updateUrl: prefix + "/edit/{id}",
+                removeUrl: prefix + "/remove",
+                exportUrl: prefix + "/export",
+                detailUrl: prefix + "/detail/{id}",
+                modalName: "纸质报销单",
+                columns: [{
+                    checkbox: true
+                },
+                {
+                    field: 'id',
+                    title: 'ID',
+                    visible: false
+                },
+                {
+                    field: 'applicationNo',
+                    title: '申请单号',
+                    formatter: function(value, row, index) {
+                        return '<a href="javascript:void(0)" onclick="showDetail(\'' + row.id + '\')">' + value + '</a>';
+                    }
+                },
+                {
+                    field: 'title',
+                    title: '报销标题'
+                },
+                {
+                    field: 'employeeName',
+                    title: '员工姓名'
+                },
+                {
+                    field: 'companyName',
+                    title: '企业名称'
+                },
+                {
+                    field: 'dataSource',
+                    title: '数据来源',
+                    formatter: function(value, row, index) {
+                        return value || '线下纸质';
+                    }
+                },
+                {
+                    field: 'reimbType',
+                    title: '报销类型',
+                    formatter: function(value, row, index) {
+                        var typeMap = {
+                            'travel': '差旅',
+                            'entertainment': '业务招待',
+                            'office': '办公费用',
+                            'transport': '交通补贴',
+                            'other': '其他',
+                            '1': '差旅',
+                            '2': '业务招待',
+                            '3': '办公费用',
+                            '4': '交通补贴',
+                            '5': '其他'
+                        };
+                        return typeMap[value] || value;
+                    }
+                },
+                {
+                    field: 'totalAmount',
+                    title: '总金额',
+                    formatter: function(value, row, index) {
+                        return '￥' + parseFloat(value).toFixed(2);
+                    }
+                },
+                {
+                    field: 'validationStatus',
+                    title: '校验状态',
+                    formatter: function(value, row, index) {
+                        if (value === 'normal') {
+                            return '<span class="badge badge-success">正常</span>';
+                        } else if (value === 'over') {
+                            return '<span class="badge badge-danger">超标</span>';
+                        }
+                        return value;
+                    }
+                },
+                {
+                    field: 'status',
+                    title: '申请状态',
+                    formatter: function(value, row, index) {
+                        var statusMap = {
+                            'draft': '草稿',
+                            'submitted': '已提交',
+                            'approvedB': '业务审核通过',
+                            'rejectedB': '业务审核拒绝',
+                            'approvedC': '客户审批通过',
+                            'rejectedC': '客户审批拒绝',
+                            'cancelled': '已取消',
+                            'finished': '已完成'
+                        };
+                        var labelMap = {
+                            'submitted': 'primary',
+                            'approvedB': 'info',
+                            'approvedC': 'success',
+                            'rejectedB': 'danger',
+                            'rejectedC': 'danger',
+                            'cancelled': 'default',
+                            'finished': 'success'
+                        };
+                        var label = labelMap[value] || 'default';
+                        return '<span class="label label-' + label + '">' + (statusMap[value] || value || '-') + '</span>';
+                    }
+                },
+                {
+                    field: 'hasUnverifiedReceipt',
+                    title: '票据状态',
+                    formatter: function(value, row, index) {
+                        // 显示票据验证统计信息
+                        var stats = row.remark || '';
+
+                        // 使用==进行宽松比较，兼容字符串和数字类型
+                        if (value == 1 || value === '1') {
+                            // 有未验真票据，显示"存疑"
+                            return '<span class="badge badge-warning" title="' + stats + '"><i class="fa fa-exclamation-triangle"></i> 存疑</span>';
+                        } else {
+                            // 全部已验真
+                            return '<span class="badge badge-success" title="' + stats + '"><i class="fa fa-check-circle"></i> 全部已验真</span>';
+                        }
+                    }
+                },
+                {
+                    field: 'createTime',
+                    title: '提交时间'
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    formatter: function(value, row, index) {
+                        var actions = [];
+                        actions.push('<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="showDetail(\'' + row.id + '\')"><i class="fa fa-eye"></i>查看</a> ');
+                        return actions.join('');
+                    }
+                }]
+            };
+            $.table.init(options);
+            initPaperLaydate();
+            loadCityOptions();
+        });
+
+        function initPaperLaydate() {
+            layui.use('laydate', function() {
+                var laydate = layui.laydate;
+                var startDate = laydate.render({
+                    elem: '#startDateInput',
+                    max: $('#endDateInput').val(),
+                    theme: 'molv',
+                    trigger: 'click',
+                    done: function(value, date) {
+                        if (value !== '') {
+                            endDate.config.min.year = date.year;
+                            endDate.config.min.month = date.month - 1;
+                            endDate.config.min.date = date.date;
+                        } else {
+                            endDate.config.min.year = '';
+                            endDate.config.min.month = '';
+                            endDate.config.min.date = '';
+                        }
+                        schedulePaperAmountCalculation();
+                    }
+                });
+
+                var endDate = laydate.render({
+                    elem: '#endDateInput',
+                    min: $('#startDateInput').val(),
+                    theme: 'molv',
+                    trigger: 'click',
+                    done: function(value, date) {
+                        if (value !== '') {
+                            startDate.config.max.year = date.year;
+                            startDate.config.max.month = date.month - 1;
+                            startDate.config.max.date = date.date;
+                        } else {
+                            startDate.config.max.year = '';
+                            startDate.config.max.month = '';
+                            startDate.config.max.date = '';
+                        }
+                        schedulePaperAmountCalculation();
+                    }
+                });
+            });
+        }
+
+        // 查看详情
+        function showDetail(id) {
+            var url = prefix + '/detail/' + id;
+            $.modal.openTab("纸质报销单详情", url);
+        }
+
+        // 在父窗口中预览图片（供iframe调用）
+        function previewImageInParent(imageUrl) {
+            if (window.CyImagePreview) {
+                window.CyImagePreview.open(imageUrl);
+                return;
+            }
+            if (!imageUrl) {
+                $.modal.msgWarning("暂无图片");
+                return;
+            }
+            $('#iframePreviewImage').attr('src', imageUrl);
+            $('#iframeImagePreviewModal').modal('show');
+            setTimeout(function() {
+                $('#iframeImagePreviewModal').css('z-index', 2060);
+                $('.modal-backdrop').last().css('z-index', 2050);
+            }, 0);
+        }
+
+        // 关闭iframe图片预览
+        function closeIframeImagePreview() {
+            $('#iframeImagePreviewModal').modal('hide');
+            $('#iframePreviewImage').attr('src', '');
+            if ($('#createModal').hasClass('in') || $('#approveModal').hasClass('in')) {
+                $('body').addClass('modal-open');
+            }
+        }
+
+        // ========== 纸质报销扫码上传相关 ==========
+        var searchTimer = null;
+        var scanPollTimer = null;
+        var uploadPollTimer = null;
+        var currentConnectionCode = null;
+        var currentEntryConnectionCode = null;
+        var reconnectingAfterDisconnect = false;
+        var entryPhoneConnected = false;
+        var cityOptionsLoaded = false;
+        var paperAmountCalcTimer = null;
+        var lodgingAmountManuallyEdited = false;
+        var currentPaperSlipCount = 0;
+        var currentScanReceiptCount = 0;
+
+        function stopScanPoll() {
+            if (scanPollTimer) {
+                clearInterval(scanPollTimer);
+                scanPollTimer = null;
+            }
+        }
+
+        function stopUploadPoll() {
+            if (uploadPollTimer) {
+                clearInterval(uploadPollTimer);
+                uploadPollTimer = null;
+            }
+        }
+
+        function loadCityOptions() {
+            if (cityOptionsLoaded) {
+                return;
+            }
+            $.ajax({
+                type: "GET",
+                url: ctx + "chengyun/city/cityLevel2List",
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        var list = result.data || [];
+                        var html = '<option value="">请选择出差城市</option>';
+                        for (var i = 0; i < list.length; i++) {
+                            var city = list[i];
+                            var cityCode = city.cityCode || '';
+                            var cityName = city.cityShortName || city.cityFullName || '';
+                            html += '<option value="' + escapeAttr(cityCode) + '" data-name="' + escapeAttr(cityName) + '">' + escapeHtml(cityName) + '</option>';
+                        }
+                        $('#destinationCitySelect').html(html);
+                        $('#destinationCitySelect').selectpicker('refresh');
+                        cityOptionsLoaded = true;
+                    }
+                }
+            });
+        }
+
+        $(document).on('change', '#destinationCitySelect', function() {
+            var selected = $(this).find('option:selected');
+            $('#destinationCityInput').val(selected.data('name') || '');
+            schedulePaperAmountCalculation();
+        });
+
+        function startPaperScanUpload() {
+            $.ajax({
+                type: "POST",
+                url: prefix + "/getActiveScanConnection",
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS && result.connected) {
+                        openCreateModal(result.connectionCode, result);
+                    } else {
+                        openScanModal();
+                    }
+                },
+                error: function() {
+                    openScanModal();
+                }
+            });
+        }
+
+        function openScanModal(statusMessage, reuseEntryConnection) {
+            $('#scanQrcodeContainer').html('');
+            $('#scanStatusText').text(statusMessage || '正在生成二维码...');
+            $('#scanConnectedInfo').hide();
+            $('#scanModal').modal('show');
+
+            if (reuseEntryConnection && currentEntryConnectionCode) {
+                currentConnectionCode = currentEntryConnectionCode;
+                renderScanQRCode(currentConnectionCode);
+                $('#scanStatusText').text(statusMessage || '等待手机扫描连接...');
+                startScanPoll();
+                return;
+            }
+
+            $.ajax({
+                type: "POST",
+                url: prefix + "/generateScanCode",
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        currentConnectionCode = result.connectionCode;
+                        renderScanQRCode(currentConnectionCode);
+                        $('#scanStatusText').text(statusMessage || '等待手机扫描连接...');
+                        startScanPoll();
+                    } else {
+                        $('#scanStatusText').text('生成二维码失败：' + (result.msg || ''));
+                    }
+                }
+            });
+        }
+
+        function startScanPoll() {
+            stopScanPoll();
+            scanPollTimer = setInterval(function() {
+                if (!currentConnectionCode) return;
+                $.ajax({
+                    type: "POST",
+                    url: prefix + "/checkScanStatus",
+                    data: { connectionCode: currentConnectionCode },
+                    success: function(result) {
+                        if (result.code == web_status.SUCCESS && result.status == '1') {
+                            $('#scanStatusText').text('手机已连接，正在进入录入界面...');
+                            $('#scanMemberInfo').text('管理人员：' + (result.managerUserName || result.managerUserId || ''));
+                            var uploadCount = result.uploadCount || 0;
+                            $('#scanUploadInfo').text('已上传 ' + uploadCount + ' 个附件');
+                            $('#scanConnectedInfo').show();
+                            stopScanPoll();
+                            setTimeout(function() {
+                                $('#scanModal').modal('hide');
+                                if (reconnectingAfterDisconnect) {
+                                    reconnectingAfterDisconnect = false;
+                                    resumeCreateModalAfterReconnect(currentConnectionCode, result);
+                                } else {
+                                    openCreateModal(currentConnectionCode, result);
+                                }
+                            }, 500);
+                        } else if (result.code == web_status.SUCCESS && result.status == '3' && !reconnectingAfterDisconnect) {
+                            stopScanPoll();
+                            $.modal.msgWarning("连接已断开，请扫码重连");
+                            openScanModal('连接已断开，请扫码重连');
+                        }
+                    }
+                });
+            }, 3000);
+        }
+
+        function closeScanModal() {
+            $('#scanModal').modal('hide');
+            stopScanPoll();
+            currentConnectionCode = null;
+            reconnectingAfterDisconnect = false;
+            $.table.refresh();
+        }
+
+        function openCreateModal(connectionCode, connectionInfo) {
+            currentEntryConnectionCode = connectionCode || currentEntryConnectionCode;
+            entryPhoneConnected = true;
+            resetCreateForm();
+            loadCityOptions();
+            var managerText = connectionInfo && (connectionInfo.managerUserName || connectionInfo.managerUserId);
+            $('#phoneConnectionInfo')
+                .css({ background: '#f0f9eb', borderColor: '#d9f2d0', color: '#3c763d' })
+                .text('手机已连接' + (managerText ? '：' + managerText : '') + '。上传内容会实时显示在下方。');
+            $('#createModal').modal('show');
+            loadScanUploads();
+            startUploadPoll();
+        }
+
+        function resumeCreateModalAfterReconnect(connectionCode, connectionInfo) {
+            currentEntryConnectionCode = connectionCode;
+            entryPhoneConnected = true;
+            var managerText = connectionInfo && (connectionInfo.managerUserName || connectionInfo.managerUserId);
+            $('#phoneConnectionInfo')
+                .css({ background: '#f0f9eb', borderColor: '#d9f2d0', color: '#3c763d' })
+                .text('手机已重新连接' + (managerText ? '：' + managerText : '') + '。上传内容会实时显示在下方。');
+            $('#createModal').modal('show');
+            loadScanUploads();
+            startUploadPoll();
+        }
+
+        function handlePhoneDisconnected() {
+            if (reconnectingAfterDisconnect) {
+                return;
+            }
+            reconnectingAfterDisconnect = true;
+            stopUploadPoll();
+            entryPhoneConnected = false;
+            $('#phoneConnectionInfo')
+                .css({ background: '#fff7e6', borderColor: '#ffd591', color: '#ad6800' })
+                .text('连接已断开，请扫码重连');
+            $.modal.msgWarning("连接已断开，请扫码重连");
+            openScanModal('连接已断开，请扫码重连', true);
+        }
+
+        function closeCreateModal() {
+            $('#createModal').modal('hide');
+            $('#scanModal').modal('hide');
+            stopUploadPoll();
+            stopScanPoll();
+            currentConnectionCode = null;
+            currentEntryConnectionCode = null;
+            reconnectingAfterDisconnect = false;
+            entryPhoneConnected = false;
+            resetCreateForm();
+        }
+
+        function resetCreateForNextEntry() {
+            var connectionCode = currentEntryConnectionCode;
+            var phoneConnected = entryPhoneConnected;
+            resetCreateForm();
+            if (!connectionCode || !phoneConnected) {
+                closeCreateModal();
+                return;
+            }
+            currentEntryConnectionCode = connectionCode;
+            entryPhoneConnected = true;
+            $('#phoneConnectionInfo')
+                .css({ background: '#f0f9eb', borderColor: '#d9f2d0', color: '#3c763d' })
+                .text('保存成功，手机已连接，可继续上传下一单。');
+            loadScanUploads();
+            startUploadPoll();
+        }
+
+        function resetCreateForm() {
+            $('#employeeNameInput').val('');
+            $('#selectedEmployeeId').val('');
+            $('#selectedCompanyId').val('');
+            $('#selectedCompanyName').val('');
+            $('#selectedIdCardNo').val('');
+            $('#destinationCityInput').val('');
+            $('#destinationCitySelect').val('');
+            $('#destinationCitySelect').selectpicker('refresh');
+            $('#startDateInput').val('');
+            $('#endDateInput').val('');
+            $('#transportAmountInput').val('0');
+            $('#lodgingAmountInput').val('0');
+            $('#subsidyAmountInput').val('0');
+            $('#totalAmountDisplay').val('￥0.00');
+            lodgingAmountManuallyEdited = false;
+            $('#employeeDropdown').hide();
+            renderPaperSlips([]);
+            renderScanReceipts([]);
+        }
+
+        $(document).on('input', '#employeeNameInput', function() {
+            var keyword = $(this).val().trim();
+            if (searchTimer) clearTimeout(searchTimer);
+            if (keyword.length < 2) {
+                $('#employeeDropdown').hide();
+                $('#selectedEmployeeId').val('');
+                return;
+            }
+            searchTimer = setTimeout(function() {
+                $.ajax({
+                    type: "POST",
+                    url: prefix + "/searchEmployee",
+                    data: { employeeName: keyword },
+                    success: function(result) {
+                        if (result.code == web_status.SUCCESS) {
+                            var list = result.data || [];
+                            if (list.length === 0) {
+                                $('#employeeDropdown').html('<div style="padding:8px 12px; color:#999;">未找到匹配员工</div>');
+                            } else {
+                                var html = '';
+                                for (var i = 0; i < list.length; i++) {
+                                    var emp = list[i];
+                                    var displayText = emp.employeeName + ' - ' + (emp.companyName || '') + ' - ' + (emp.idCardNo || '');
+                                    html += '<div class="employee-option" data-id="' + emp.employeeId + '" data-name="' + emp.employeeName + '" data-company-id="' + (emp.companyId || '') + '" data-company-name="' + (emp.companyName || '') + '" data-idcard="' + (emp.idCardNo || '') + '" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid #f0f0f0;">' + displayText + '</div>';
+                                }
+                                $('#employeeDropdown').html(html);
+                            }
+                            $('#employeeDropdown').show();
+                        }
+                    }
+                });
+            }, 300);
+        });
+
+        $(document).on('click', '.employee-option', function() {
+            var id = $(this).data('id');
+            var name = $(this).data('name');
+            var companyId = $(this).data('company-id');
+            var companyName = $(this).data('company-name');
+            var idCard = $(this).data('idcard');
+            $('#employeeNameInput').val(name);
+            $('#selectedEmployeeId').val(id);
+            $('#selectedCompanyId').val(companyId);
+            $('#selectedCompanyName').val(companyName);
+            $('#selectedIdCardNo').val(idCard);
+            $('#employeeDropdown').hide();
+            schedulePaperAmountCalculation();
+        });
+
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('#employeeNameInput, #employeeDropdown').length) {
+                $('#employeeDropdown').hide();
+            }
+        });
+
+        function updateTotalAmount() {
+            var transport = parseFloat($('#transportAmountInput').val()) || 0;
+            var lodging = parseFloat($('#lodgingAmountInput').val()) || 0;
+            var subsidy = parseFloat($('#subsidyAmountInput').val()) || 0;
+            var total = transport + lodging + subsidy;
+            $('#totalAmountDisplay').val('￥' + total.toFixed(2));
+        }
+
+        $(document).on('input', '#transportAmountInput, #lodgingAmountInput, #subsidyAmountInput', function() {
+            if (this.id === 'lodgingAmountInput') {
+                lodgingAmountManuallyEdited = true;
+            }
+            updateTotalAmount();
+        });
+
+        function schedulePaperAmountCalculation() {
+            if (paperAmountCalcTimer) {
+                clearTimeout(paperAmountCalcTimer);
+            }
+            paperAmountCalcTimer = setTimeout(calculatePaperAmounts, 200);
+        }
+
+        function calculatePaperAmounts() {
+            var companyId = $('#selectedCompanyId').val();
+            var selectedCity = $('#destinationCitySelect').find('option:selected');
+            var destinationCityCode = $('#destinationCitySelect').val();
+            var destinationCity = selectedCity.data('name') || $('#destinationCityInput').val() || '';
+
+            if (!currentEntryConnectionCode) {
+                updateTotalAmount();
+                return;
+            }
+
+            $.ajax({
+                type: "POST",
+                url: prefix + "/calculatePaperAmounts",
+                data: {
+                    companyId: companyId,
+                    destinationCity: destinationCity,
+                    destinationCityCode: destinationCityCode,
+                    startDate: $('#startDateInput').val(),
+                    endDate: $('#endDateInput').val(),
+                    connectionCode: currentEntryConnectionCode
+                },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        var transportAmount = parseFloat(result.transportReceiptAmount || 0);
+                        var lodgingReceiptAmount = parseFloat(result.lodgingReceiptAmount || 0);
+                        var lodgingAmount = parseFloat(result.lodgingReimburseAmount || 0);
+                        var lodgingDailyLimit = parseFloat(result.lodgingDailyLimit || 0);
+                        var lodgingLimitAmount = parseFloat(result.lodgingLimitAmount || 0);
+                        $('#transportAmountInput').val(transportAmount.toFixed(2));
+                        if (!lodgingAmountManuallyEdited) {
+                            $('#lodgingAmountInput').val(lodgingAmount.toFixed(2));
+                        }
+                        $('#transportAmountTip').text('交通票据金额：￥' + transportAmount.toFixed(2));
+                        if (lodgingDailyLimit > 0) {
+                            $('#lodgingAmountTip').text('住宿票据：￥' + lodgingReceiptAmount.toFixed(2)
+                                + '，限额：￥' + lodgingDailyLimit.toFixed(2) + '/天 × '
+                                + (result.travelDays || 1) + '天 = ￥' + lodgingLimitAmount.toFixed(2)
+                                + '，实际报销：￥' + lodgingAmount.toFixed(2));
+                        } else {
+                            $('#lodgingAmountTip').text('住宿票据：￥' + lodgingReceiptAmount.toFixed(2)
+                                + '，未配置住宿限额，按票据金额展示。');
+                        }
+                    }
+                    updateTotalAmount();
+                }
+            });
+        }
+
+        function startUploadPoll() {
+            stopUploadPoll();
+            uploadPollTimer = setInterval(loadScanUploads, 3000);
+        }
+
+        function loadScanUploads() {
+            if (!currentEntryConnectionCode) {
+                return;
+            }
+            $.ajax({
+                type: "POST",
+                url: prefix + "/getScanUploads",
+                data: { connectionCode: currentEntryConnectionCode },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS && result.connected === false) {
+                        handlePhoneDisconnected();
+                        return;
+                    }
+                    if (result.code == web_status.SUCCESS) {
+                        renderPaperSlips(result.paperSlips || []);
+                        renderScanReceipts(result.receipts || []);
+                        schedulePaperAmountCalculation();
+                    } else {
+                        handlePhoneDisconnected();
+                    }
+                }
+            });
+        }
+
+        function renderScanQRCode(connectionCode) {
+            var scanUrl = window.location.origin + ctx + 'chengyun/paperReimbAudit/scan/connect?code=' + encodeURIComponent(connectionCode);
+            $('#scanQrcodeContainer').html('');
+            new QRCode(document.getElementById('scanQrcodeContainer'), {
+                text: scanUrl,
+                width: 200,
+                height: 200,
+                colorDark: '#000000',
+                colorLight: '#ffffff'
+            });
+        }
+
+        function renderPaperSlips(list) {
+            currentPaperSlipCount = list ? list.length : 0;
+            if (!list || list.length === 0) {
+                $('#paperSlipList').html('<div style="color:#999; padding:12px 0;">暂无上传</div>');
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < list.length; i++) {
+                var item = list[i];
+                html += '<div style="border:1px solid #e7eaec; border-radius:6px; padding:8px; background:#fff;">'
+                    + '<img src="' + escapeAttr(item.imageUrl || '') + '" style="width:100%; height:92px; object-fit:cover; border-radius:4px; cursor:pointer;" onclick="previewImageInParent(\'' + escapeJs(item.imageUrl || '') + '\')" />'
+                    + '<div style="font-size:12px; color:#666; margin-top:6px;">纸质报销单</div>'
+                    + '</div>';
+            }
+            $('#paperSlipList').html(html);
+        }
+
+        function renderScanReceipts(list) {
+            currentScanReceiptCount = list ? list.length : 0;
+            if (!list || list.length === 0) {
+                $('#scanReceiptList').html('<div style="color:#999; padding:12px 0;">暂无上传</div>');
+                return;
+            }
+            var html = '';
+            for (var i = 0; i < list.length; i++) {
+                var receipt = list[i].receiptInfo || {};
+                var status = receipt.verifyStatus || '0';
+                var statusText = getVerifyStatusText(status);
+                var statusColor = status === '1' || status === '3' ? '#67C23A' : (status === '2' ? '#F56C6C' : '#E6A23C');
+                var amount = parseFloat(receipt.totalAmount || receipt.amount || 0);
+                var industryText = getReceiptIndustryText(receipt.receiptIndustry);
+                html += '<div style="border:1px solid #e7eaec; border-radius:6px; padding:8px; background:#fff; display:flex; gap:8px;">'
+                    + '<img src="' + escapeAttr(receipt.imageUrl || '') + '" style="width:58px; height:58px; object-fit:cover; border-radius:4px; cursor:pointer; flex:0 0 auto;" onclick="previewImageInParent(\'' + escapeJs(receipt.imageUrl || '') + '\')" />'
+                    + '<div style="min-width:0; flex:1;">'
+                    + '<div style="font-size:13px; font-weight:600; color:#333; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(getReceiptTypeText(receipt.receiptType)) + '</div>'
+                    + '<div style="font-size:12px; color:#666; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(receipt.invoiceNumber || '') + '</div>'
+                    + '<div style="font-size:12px; color:#606266; margin-top:3px;">' + escapeHtml(industryText) + ' ￥' + amount.toFixed(2) + '</div>'
+                    + '<div style="font-size:12px; color:' + statusColor + '; margin-top:3px;">' + statusText + '</div>'
+                    + '</div>'
+                    + '</div>';
+            }
+            $('#scanReceiptList').html(html);
+        }
+
+        function getVerifyStatusText(status) {
+            var map = { '0': '待验真', '1': '验真通过', '2': '验真失败', '3': '收到纸质票据', '4': '无需纸质票' };
+            return map[status] || status || '';
+        }
+
+        function getReceiptTypeText(type) {
+            var map = {
+                '1': '增值税专用发票',
+                '2': '增值税普通发票',
+                '3': '增值税电子普通发票',
+                '4': '增值税电子专用发票',
+                '5': '火车票',
+                '6': '机票',
+                '7': '出租车票',
+                '8': '机动车销售统一发票',
+                '9': '二手车销售统一发票',
+                '10': '定额发票',
+                '12': '区块链电子发票',
+                '999': '其他票据'
+            };
+            return map[type] || '票据';
+        }
+
+        function getReceiptIndustryText(industry) {
+            var map = { '1': '住宿', '3': '交通', '2': '其他' };
+            return map[industry] || '其他';
+        }
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, function(ch) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+            });
+        }
+
+        function escapeAttr(value) {
+            return escapeHtml(value).replace(/`/g, '&#96;');
+        }
+
+        function escapeJs(value) {
+            return String(value || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function submitCreate() {
+            var employeeId = $('#selectedEmployeeId').val();
+            var employeeName = $('#employeeNameInput').val().trim();
+            var companyId = $('#selectedCompanyId').val();
+            var companyName = $('#selectedCompanyName').val();
+            var idCardNo = $('#selectedIdCardNo').val();
+            var destinationCityCode = $('#destinationCitySelect').val();
+            var destinationCity = $('#destinationCitySelect').find('option:selected').data('name') || '';
+            var startDate = $('#startDateInput').val();
+            var endDate = $('#endDateInput').val();
+            var transportAmount = $('#transportAmountInput').val() || '0';
+            var lodgingAmount = $('#lodgingAmountInput').val() || '0';
+            var subsidyAmount = $('#subsidyAmountInput').val() || '0';
+
+            if (!employeeId) {
+                $.modal.msgWarning("请从下拉列表中选择员工");
+                return;
+            }
+            if (!destinationCity) {
+                $.modal.msgWarning("请输入出差城市");
+                return;
+            }
+            if (!startDate || !endDate) {
+                $.modal.msgWarning("请选择出差开始和结束时间");
+                return;
+            }
+            if (!currentEntryConnectionCode || !entryPhoneConnected) {
+                $.modal.msgWarning("手机尚未连接，请先扫码连接");
+                return;
+            }
+            if (currentPaperSlipCount <= 0) {
+                $.modal.msgWarning("请先上传纸质报销单");
+                return;
+            }
+            if (currentScanReceiptCount <= 0) {
+                $.modal.confirm("当前未上传票据，将按无票据提交。是否继续？", function() {
+                    doSubmitCreate({
+                        employeeId: employeeId,
+                        employeeName: employeeName,
+                        companyId: companyId,
+                        companyName: companyName,
+                        idCardNo: idCardNo,
+                        destinationCity: destinationCity,
+                        destinationCityCode: destinationCityCode,
+                        startDate: startDate,
+                        endDate: endDate,
+                        transportAmount: transportAmount,
+                        lodgingAmount: lodgingAmount,
+                        subsidyAmount: subsidyAmount
+                    });
+                });
+                return;
+            }
+
+            doSubmitCreate({
+                employeeId: employeeId,
+                employeeName: employeeName,
+                companyId: companyId,
+                companyName: companyName,
+                idCardNo: idCardNo,
+                destinationCity: destinationCity,
+                destinationCityCode: destinationCityCode,
+                startDate: startDate,
+                endDate: endDate,
+                transportAmount: transportAmount,
+                lodgingAmount: lodgingAmount,
+                subsidyAmount: subsidyAmount
+            });
+        }
+
+        function doSubmitCreate(formData) {
+            $.ajax({
+                type: "POST",
+                url: prefix + "/createPaperReimb",
+                data: {
+                    employeeId: formData.employeeId,
+                    employeeName: formData.employeeName,
+                    companyId: formData.companyId,
+                    companyName: formData.companyName,
+                    idCardNo: formData.idCardNo,
+                    destinationCity: formData.destinationCity,
+                    destinationCityCode: formData.destinationCityCode,
+                    startDate: formData.startDate,
+                    endDate: formData.endDate,
+                    transportAmount: formData.transportAmount,
+                    lodgingAmount: formData.lodgingAmount,
+                    subsidyAmount: formData.subsidyAmount,
+                    connectionCode: currentEntryConnectionCode
+                },
+                success: function(result) {
+                    if (result.code == web_status.SUCCESS) {
+                        $.modal.msgSuccess("纸质报销单保存成功，可继续录入下一单");
+                        resetCreateForNextEntry();
+                        $.table.refresh();
+                    } else {
+                        $.modal.msgError(result.msg);
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

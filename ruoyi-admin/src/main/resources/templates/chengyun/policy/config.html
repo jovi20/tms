@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('政策配置')" />
+    <style>
+        .config-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+        .config-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            border-left: 4px solid #1ab394;
+            padding-left: 10px;
+        }
+        .reimb-type-card {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .reimb-type-card:hover {
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+        .reimb-type-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+        .config-status {
+            float: right;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .status-configured {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .status-unconfigured {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+    </style>
+</head>
+<body class="white-bg">
+    <div class="wrapper wrapper-content animated fadeInRight ibox-content">
+        <form class="form-horizontal m" id="form-policy-config">
+            <input type="hidden" name="companyId" th:value="${companyId}" />
+            
+            <!-- 报销类型列表 -->
+            <div class="config-section">
+                <div class="config-title">报销类型配置</div>
+                
+                <!-- 差旅报销 -->
+                <div class="reimb-type-card" onclick="openTravelConfig()">
+                    <span class="reimb-type-name">✈️ 差旅报销</span>
+                    <span class="config-status status-unconfigured" id="travelStatus">未配置</span>
+                    <div style="margin-top: 10px; color: #999; font-size: 13px;" id="travelSummary">
+                        点击配置差旅报销的补助和限额规则
+                    </div>
+                    <!-- 配置详情概览 -->
+                    <div id="travelConfigDetail" style="display: none; margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee;">
+                        <div style="font-size: 13px; color: #666; line-height: 1.8;" id="travelConfigContent">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 其他报销类型可以在这里添加 -->
+            </div>
+        </form>
+    </div>
+    
+    <th:block th:include="include :: footer" />
+    <script th:inline="javascript">
+        var prefix = ctx + "chengyun/policy";
+        var companyId = /*[[${companyId}]]*/ '';
+        
+        // 参数校验
+        if (!companyId || companyId === 'null' || companyId === 'undefined') {
+            console.error('companyId 为空或未定义');
+            alert('企业ID不能为空');
+        }
+        
+        console.log('当前 companyId:', companyId);
+
+        // 打开差旅报销配置
+        function openTravelConfig() {
+            $.modal.openTab("差旅报销配置", prefix + "/travel/" + companyId);
+        }
+
+        // 加载配置状态
+        $(function() {
+            loadConfigStatus();
+        });
+
+        function loadConfigStatus() {
+            $.ajax({
+                url: prefix + "/getConfigStatus",
+                type: "post",
+                data: {
+                    companyId: companyId,
+                    reimbType: "travel"
+                },
+                success: function(result) {
+                    if (result.code === 0 && result.data && result.data.configured) {
+                        $("#travelStatus").text("已配置").removeClass("status-unconfigured").addClass("status-configured");
+                        // 加载配置详情
+                        loadTravelConfigDetail();
+                    }
+                }
+            });
+        }
+
+        // 加载差旅配置详情
+        function loadTravelConfigDetail() {
+            console.log("开始加载配置详情...");
+            $.ajax({
+                url: prefix + "/getEnabledCategories",
+                type: "post",
+                data: {
+                    companyId: companyId
+                },
+                success: function(result) {
+                    console.log("类目列表:", result);
+                    if (result.code === 0 && result.data && result.data.length > 0) {
+                        var categories = result.data;
+                        var hasConfig = false;
+                        var html = '';
+                        
+                        categories.forEach(function(cat) {
+                            console.log("类目:", cat.categoryCode, "configType:", cat.configType);
+                            if (cat.categoryCode === 'transport') {
+                                return;
+                            }
+                            // 只展示有配置的类目
+                            if (cat.configType) {
+                                hasConfig = true;
+                                html += '<div style="margin-bottom: 8px;">';
+                                html += '<strong>' + cat.categoryName + '：</strong>';
+                                
+                                if (cat.configType === '1') {
+                                    // 补助类型
+                                    html += '<span style="color: #52c41a;">补助</span> ';
+                                    html += '<span id="amount_' + cat.categoryCode + '">加载中...</span>';
+                                } else if (cat.configType === '2') {
+                                    // 限额类型
+                                    html += '<span style="color: #1890ff;">报销限额</span> ';
+                                    if (cat.limitType === '1') {
+                                        // 统一限额
+                                        html += '- <span style="color: #faad14;">统一限额</span> ';
+                                        html += '<span id="unifiedLimit_' + cat.categoryCode + '">加载中...</span>';
+                                    } else if (cat.limitType === '2') {
+                                        // 城市限额
+                                        html += '- <span style="color: #722ed1;">城市类型限额</span>';
+                                    }
+                                }
+                                
+                                html += '</div>';
+                            }
+                        });
+                        
+                        console.log("是否有配置:", hasConfig);
+                        
+                        if (hasConfig) {
+                            $("#travelSummary").hide();
+                            $("#travelConfigDetail").show();
+                            $("#travelConfigContent").html(html);
+                            
+                            // 加载每个类目的详细配置
+                            categories.forEach(function(cat) {
+                                if (cat.categoryCode !== 'transport' && cat.configType) {
+                                    loadCategoryConfig(cat.categoryCode);
+                                }
+                            });
+                        } else {
+                            console.log("所有类目都未配置");
+                        }
+                    } else {
+                        console.log("没有启用的类目");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("加载类目列表失败:", error);
+                }
+            });
+        }
+
+        // 加载单个类目的配置详情
+        function loadCategoryConfig(categoryCode) {
+            $.ajax({
+                url: prefix + "/getConfigStatus",
+                type: "post",
+                data: {
+                    companyId: companyId,
+                    reimbType: "travel",
+                    reimbCategory: categoryCode
+                },
+                success: function(result) {
+                    if (result.code === 0 && result.data && result.data.configured) {
+                        if (result.data.configType === '1') {
+                            // 补助类型，显示金额
+                            $("#amount_" + categoryCode).text(result.data.amount ? result.data.amount + '元' : '未设置');
+                        } else if (result.data.configType === '2' && result.data.limitType === '1') {
+                            // 统一限额，显示金额
+                            $("#unifiedLimit_" + categoryCode).text(result.data.unifiedLimit ? result.data.unifiedLimit + '元' : '未设置');
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

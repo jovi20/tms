@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('创建批次结算单')" />
+    <style>
+        .amount-cell {
+            font-weight: 600;
+            text-align: right;
+        }
+        .summary-tip {
+            margin: 0 0 12px;
+            color: #606266;
+            font-size: 13px;
+        }
+        .settlement-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(160px, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .summary-item {
+            border: 1px solid #e7eaec;
+            border-radius: 6px;
+            padding: 10px 12px;
+            background: #fff;
+        }
+        .summary-label {
+            color: #909399;
+            font-size: 12px;
+        }
+        .summary-value {
+            margin-top: 5px;
+            color: #303133;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        #paperPreviewModal {
+            z-index: 2060 !important;
+        }
+        #paperPreviewModal .modal-dialog {
+            width: 92%;
+            max-width: 1180px;
+            margin: 24px auto;
+        }
+        #paperPreviewModal .modal-body {
+            height: calc(100vh - 112px);
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f7fa;
+        }
+        #paperPreviewImage {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            background: #fff;
+        }
+    </style>
+</head>
+<body class="gray-bg">
+    <div class="container-div">
+        <div class="row">
+            <div class="col-sm-12 search-collapse">
+                <form id="formId">
+                    <div class="select-list">
+                        <ul>
+                            <li>
+                                <label>公司名称：</label>
+                                <input type="text" name="companyName" />
+                            </li>
+                            <li>
+                                <a class="btn btn-primary btn-rounded btn-sm" onclick="$.table.search()"><i class="fa fa-search"></i>&nbsp;搜索</a>
+                                <a class="btn btn-warning btn-rounded btn-sm" onclick="$.form.reset()"><i class="fa fa-refresh"></i>&nbsp;重置</a>
+                            </li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-sm-12 select-table table-striped">
+                <p class="summary-tip">仅统计状态为“企业已通过”的报销单；总金额取报销单报销金额，应付金额按公司税率计算。</p>
+                <table id="bootstrap-table"></table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="settlementModal" tabindex="-1" role="dialog" aria-labelledby="settlementModalLabel">
+        <div class="modal-dialog" role="document" style="width: 96%; max-width: 1500px; margin: 28px auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title" id="settlementModalLabel">发起结算单</h4>
+                </div>
+                <div class="modal-body" style="padding: 16px;">
+                    <div class="settlement-summary">
+                        <div class="summary-item">
+                            <div class="summary-label">公司信息</div>
+                            <div class="summary-value" id="summaryCompanyName">-</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">报销单数量</div>
+                            <div class="summary-value" id="summaryApplicationCount">0</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">报销总金额</div>
+                            <div class="summary-value" id="summaryTotalAmount">&yen;0.00</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">应付金额</div>
+                            <div class="summary-value" id="summaryPayableAmount">&yen;0.00</div>
+                        </div>
+                    </div>
+                    <table id="detail-table"></table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="launchSettlement()"><i class="fa fa-check"></i> 发起</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="paperPreviewModal" tabindex="-1" role="dialog" aria-labelledby="paperPreviewLabel">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" onclick="closePaperPreview()"><span>&times;</span></button>
+                    <h4 class="modal-title" id="paperPreviewLabel">纸质报销单</h4>
+                </div>
+                <div class="modal-body">
+                    <img id="paperPreviewImage" src="" alt="纸质报销单" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <th:block th:include="include :: footer" />
+    <script src="/js/cy-image-preview.js?v=2026050902"></script>
+    <script th:inline="javascript">
+        var prefix = ctx + "chengyun/batchSettlement";
+        var currentCompanyId = "";
+        var currentCompanyName = "";
+
+        $(function() {
+            var options = {
+                url: prefix + "/create/list",
+                modalName: "批次结算单",
+                showSearch: false,
+                showRefresh: true,
+                showToggle: false,
+                showColumns: false,
+                columns: [{
+                    field: 'companyName',
+                    title: '公司名称',
+                    formatter: function(value) {
+                        return value || '-';
+                    }
+                },
+                {
+                    field: 'applicationCount',
+                    title: '报销单数量',
+                    align: 'right',
+                    formatter: function(value) {
+                        return value || 0;
+                    }
+                },
+                {
+                    field: 'totalAmount',
+                    title: '总金额',
+                    align: 'right',
+                    formatter: function(value) {
+                        return '<span class="amount-cell">' + formatMoney(value) + '</span>';
+                    }
+                },
+                {
+                    field: 'payableAmount',
+                    title: '应付金额',
+                    align: 'right',
+                    formatter: function(value) {
+                        return '<span class="amount-cell">' + formatMoney(value) + '</span>';
+                    }
+                },
+                {
+                    title: '操作',
+                    align: 'center',
+                    formatter: function(value, row) {
+                        return '<a class="btn btn-primary btn-xs" href="javascript:void(0)" onclick="openLaunchModal(\'' + escapeJs(row.companyId || '') + '\', \'' + escapeJs(row.companyName || '') + '\', \'' + escapeJs(row.applicationCount || 0) + '\', \'' + escapeJs(row.totalAmount || 0) + '\', \'' + escapeJs(row.payableAmount || 0) + '\')"><i class="fa fa-play"></i> 发起结算单</a>';
+                    }
+                }]
+            };
+            $.table.init(options);
+
+            $('#paperPreviewModal').on('hidden.bs.modal', function() {
+                $('#paperPreviewImage').attr('src', '');
+                if ($('#settlementModal').hasClass('in')) {
+                    $('body').addClass('modal-open');
+                }
+            });
+        });
+
+        function formatMoney(value) {
+            var amount = parseFloat(value || 0);
+            return '&yen;' + amount.toFixed(2);
+        }
+
+        function openLaunchModal(companyId, companyName, applicationCount, totalAmount, payableAmount) {
+            currentCompanyId = companyId || "";
+            currentCompanyName = companyName || "";
+            $('#summaryCompanyName').text(currentCompanyName || '-');
+            $('#summaryApplicationCount').text(applicationCount || 0);
+            $('#summaryTotalAmount').html(formatMoney(totalAmount));
+            $('#summaryPayableAmount').html(formatMoney(payableAmount));
+            $('#settlementModal').modal('show');
+            initDetailTable();
+        }
+
+        function initDetailTable() {
+            $('#detail-table').bootstrapTable('destroy');
+            $('#detail-table').bootstrapTable({
+                url: prefix + '/create/detailList',
+                method: 'post',
+                contentType: 'application/x-www-form-urlencoded',
+                pagination: true,
+                sidePagination: 'server',
+                pageSize: 10,
+                pageList: [10, 20, 50],
+                height: 460,
+                queryParams: function(params) {
+                    params.companyId = currentCompanyId;
+                    params.companyName = currentCompanyName;
+                    return params;
+                },
+                columns: [{
+                    field: 'employeeName',
+                    title: '姓名',
+                    width: 120
+                },
+                {
+                    field: 'idCardNo',
+                    title: '身份证号',
+                    width: 165,
+                    formatter: emptyText,
+                    cellStyle: function(value, row, index) {
+                        return { css: { "white-space": "normal", "word-break": "break-all" } };
+                    }
+                },
+                {
+                    field: 'departmentName',
+                    title: '部门',
+                    width: 120,
+                    formatter: emptyText
+                },
+                {
+                    field: 'reimbType',
+                    title: '科目',
+                    width: 90,
+                    formatter: formatReimbType
+                },
+                {
+                    field: 'travelCity',
+                    title: '出差城市',
+                    width: 180,
+                    formatter: emptyText
+                },
+                {
+                    field: 'travelStartDate',
+                    title: '出差时间',
+                    width: 105,
+                    formatter: formatDate
+                },
+                {
+                    field: 'travelDays',
+                    title: '出差天',
+                    align: 'right',
+                    width: 70,
+                    formatter: function(value) { return value || 0; }
+                },
+                {
+                    field: 'transportAmount',
+                    title: '交通费',
+                    align: 'right',
+                    width: 90,
+                    formatter: formatMoney
+                },
+                {
+                    field: 'lodgingAmount',
+                    title: '住宿费',
+                    align: 'right',
+                    width: 90,
+                    formatter: formatMoney
+                },
+                {
+                    field: 'otherAmount',
+                    title: '其他',
+                    align: 'right',
+                    width: 90,
+                    formatter: formatMoney
+                },
+                {
+                    field: 'reimburseAmount',
+                    title: '费用合计',
+                    align: 'right',
+                    width: 100,
+                    formatter: formatMoney
+                },
+                {
+                    field: 'bankName',
+                    title: '开户行',
+                    width: 150,
+                    formatter: emptyText
+                },
+                {
+                    field: 'bankCardNo',
+                    title: '银行卡号',
+                    width: 150,
+                    formatter: emptyText
+                },
+                {
+                    field: 'hasSpecialInvoice',
+                    title: '是否包含专票',
+                    width: 105,
+                    formatter: emptyText
+                },
+                {
+                    field: 'specialInvoiceCount',
+                    title: '专票数',
+                    align: 'right',
+                    width: 75,
+                    formatter: function(value) { return value || 0; }
+                },
+                {
+                    field: 'paymentAmount',
+                    title: '付款金额',
+                    align: 'right',
+                    width: 105,
+                    formatter: formatMoney
+                },
+                {
+                    title: '查看报销单',
+                    align: 'center',
+                    width: 110,
+                    formatter: function(value, row) {
+                        return '<a class="btn btn-info btn-xs" href="javascript:void(0)" onclick="viewReimbApplication(\'' + escapeJs(row.applicationId || '') + '\', \'' + escapeJs(row.dataSource || '') + '\', \'' + escapeJs(row.paperImageUrl || '') + '\')"><i class="fa fa-eye"></i> 查看</a>';
+                    }
+                }]
+            });
+        }
+
+        function launchSettlement() {
+            if (!currentCompanyId && !currentCompanyName) {
+                $.modal.msgWarning("请选择公司");
+                return;
+            }
+            $.modal.confirm("确认发起该公司的批次结算单吗？", function() {
+                $.ajax({
+                    type: "POST",
+                    url: prefix + "/create/launch",
+                    data: {
+                        companyId: currentCompanyId,
+                        companyName: currentCompanyName
+                    },
+                    success: function(result) {
+                        if (result.code == web_status.SUCCESS) {
+                            $.modal.msgSuccess(result.msg || "发起成功");
+                            if (result.emailMessage) {
+                                $.modal.alertWarning(result.emailMessage);
+                            }
+                            $('#settlementModal').modal('hide');
+                            $.table.refresh();
+                        } else {
+                            $.modal.msgError(result.msg || "发起失败");
+                        }
+                    }
+                });
+            });
+        }
+
+        function viewReimbApplication(applicationId, dataSource, paperImageUrl) {
+            if (dataSource === '线下纸质') {
+                if (!paperImageUrl) {
+                    $.modal.msgWarning("暂无纸质报销单图片");
+                    return;
+                }
+                if (window.CyImagePreview) {
+                    window.CyImagePreview.open(paperImageUrl, { title: '纸质报销单' });
+                    return;
+                }
+                $('#paperPreviewImage').attr('src', paperImageUrl);
+                $('#paperPreviewModal').modal('show');
+                setTimeout(function() {
+                    $('#paperPreviewModal').css('z-index', 2060);
+                    $('.modal-backdrop').last().css('z-index', 2050);
+                }, 0);
+                return;
+            }
+            $.modal.openTab("报销单详情", ctx + "chengyun/reimbAudit/detail/" + applicationId);
+        }
+
+        function closePaperPreview() {
+            $('#paperPreviewModal').modal('hide');
+            $('#paperPreviewImage').attr('src', '');
+            if ($('#settlementModal').hasClass('in')) {
+                $('body').addClass('modal-open');
+            }
+        }
+
+        function formatDate(value) {
+            if (!value) {
+                return '-';
+            }
+            return String(value).substring(0, 10);
+        }
+
+        function formatReimbType(value) {
+            var typeMap = {
+                'travel': '差旅',
+                'entertainment': '业务招待',
+                'office': '办公费用',
+                'transport': '交通补贴',
+                'other': '其他',
+                '1': '差旅',
+                '2': '业务招待',
+                '3': '办公费用',
+                '4': '交通补贴',
+                '5': '其他'
+            };
+            return typeMap[value] || value || '-';
+        }
+
+        function emptyText(value) {
+            return value || '-';
+        }
+
+        function escapeJs(text) {
+            return String(text == null ? '' : text).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
